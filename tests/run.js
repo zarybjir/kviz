@@ -8,7 +8,7 @@ import { newGame, act, view, hidden, fits } from '../js/game.js';
 import { Host, Client } from '../js/online.js';
 import topics from '../otazky/cs.js';
 import { panelOnly, isSnd, problems, merged } from '../js/topics.js';
-import { score } from '../js/sound.js';
+import { query } from '../js/sound.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const only = process.argv[2];
@@ -69,7 +69,7 @@ test('otázky: formát, aspoň 12 položek, bez duplicit', () => {
 test('otázky projdou kontrolou editoru, zvuky jdou přehrát, id jsou unikátní', () => {
   for (const t of topics) eq(problems(t), [], t.id);
   eq(new Set(topics.map((t) => t.id)).size, topics.length, 'unikátní id');
-  for (const t of topics) for (const x of Object.values(t.q).flat()) if (isSnd(x[2])) ok(score(x[2]).length > 0, x[2]);
+  for (const t of topics) for (const x of Object.values(t.q).flat()) if (isSnd(x[2])) ok(query(x[2]).length >= 3, x[2]);
 });
 
 test('editor: zakázání, úprava, neplatná úprava se ignoruje', () => {

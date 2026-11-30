@@ -97,6 +97,19 @@ try {
     await e.click('.edrow >> nth=0 >> .sw');
     const ed = await e.evaluate(() => JSON.parse(localStorage.getItem('kviz-edit')));
     ok(Object.values(ed)[0].off && Object.values(ed)[0].t, 'editor: karta vypnutá i s úpravou');
+    // Wikimedia Commons nahradit: vyhledání vrátí jeden soubor, nahrávka je krátké ticho (WAV)
+    const wav = Buffer.alloc(44 + 8000);
+    wav.write('RIFF', 0); wav.writeUInt32LE(36 + 8000, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16);
+    wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22); wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(8000, 28);
+    wav.writeUInt16LE(1, 32); wav.writeUInt16LE(8, 34); wav.write('data', 36); wav.writeUInt32LE(8000, 40); wav.fill(128, 44);
+    const searched = [];
+    await c2.route('https://commons.wikimedia.org/**', (r) => {
+      searched.push(new URL(r.request().url()).searchParams.get('gsrsearch'));
+      r.fulfill({ contentType: 'application/json', body: JSON.stringify({ query: { pages: { 7: { index: 1, title: 'File:Test zvuk.wav',
+        imageinfo: [{ url: 'https://upload.wikimedia.org/wikipedia/commons/a/ab/Test_zvuk.wav', mime: 'audio/wav', descriptionurl: 'https://commons.wikimedia.org/wiki/File:Test',
+          extmetadata: { Artist: { value: '<a href="#">Jan Autor</a>' }, LicenseShortName: { value: 'CC BY-SA 4.0' } } }] } } } }) });
+    });
+    await c2.route('https://upload.wikimedia.org/**', (r) => r.fulfill({ contentType: 'audio/wav', body: wav }));
     // jen okruh Zvuky
     await e.evaluate(() => localStorage.setItem('kviz-set', JSON.stringify({ cats: ['zvu'] })));
     await e.goto(url);
@@ -104,6 +117,9 @@ try {
     ok(await e.isVisible('.it .em >> text=🔊'), 'zvukové žetony mají 🔊');
     await e.click('.it.pickable >> nth=0');
     ok(await e.isVisible('#panel >> text=Přehrát znovu'), 'zvuk: tlačítko Přehrát znovu');
+    await e.waitForSelector('#panel .credit');
+    ok(await e.isVisible('#panel >> text=Jan Autor'), 'zvuk: autor a licence nahrávky v panelu');
+    ok(searched.some((q) => q && q.includes('filetype:audio')), 'zvuk: hledání na Commons');
     await e.click('#panel >> text=Přehrát znovu');
     await e.screenshot({ path: path.join(out, 'zvuk.png') });
     await c2.close();

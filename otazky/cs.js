@@ -7,8 +7,8 @@
 // Položka: [štítek, odpověď, obrázek?, celé znění?]
 //   štítek – krátký text na žetonu (do 18 znaků), odpověď – true/false u 'ano', jedna z opt
 //   u 'volba', číslo u 'poradi' (všechny různé; místo se počítá jen mezi vylosovanými), jinak text,
-//   obrázek – emoji, cesta 'img/…' (zobrazí se v kruhu) nebo zvuk 'snd:…' (viz js/sound.js; na žetonu
-//   je pak 🔊 a pořadové číslo, klepnutí zvuk přehraje),
+//   obrázek – emoji, cesta 'img/…' (zobrazí se v kruhu) nebo zvuk 'snd:<hledání na Wikimedia Commons>'
+//   či 'snd:File:<soubor>' (viz js/sound.js; na žetonu je 🔊 a pořadové číslo, klepnutí zvuk přehraje),
 //   celé znění – delší otázka; do FULL_ON_CARD znaků (data.js) je přímo na žetonu, delší jen v panelu.
 // Kalibrace úrovní: 1 = dítě, 2 = dospívající, 3 = běžný vzdělaný dospělý, 4 = zájemce o obor, 5 = znalec.
 // Každá úroveň má mít aspoň 4 otázky. Kontrolu formátu dělá problems() v js/topics.js (i v editoru).
@@ -821,50 +821,52 @@ export default [
   } },
 
   // ---------- zvuky ----------
-  // zvuk je v poli obrázku ('snd:…', viz js/sound.js); štítek se na žetonu nezobrazuje (ukazuje se pořadí)
-  { id: 'melodie', cat: 'zvu', t: 'Poznej melodii', typ: 'text', q: {
-    1: [['m-narozeniny', 'Hodně štěstí, zdraví (Happy Birthday)', 'snd:mel@120:G4:0.75 G4:0.25 A4 G4 C5 B4:2 G4:0.75 G4:0.25 A4 G4 D5 C5:2 G4:0.75 G4:0.25 G5 E5 C5 B4 A4:2 F5:0.75 F5:0.25 E5 C5 D5 C5:2'],
-      ['m-hvezdicka', 'Hvězdičko, blýskej se (Twinkle, Twinkle)', 'snd:mel@120:C4 C4 G4 G4 A4 A4 G4:2 F4 F4 E4 E4 D4 D4 C4:2'],
-      ['m-rolnicky', 'Rolničky, rolničky (Jingle Bells)', 'snd:mel@150:E4 E4 E4:2 E4 E4 E4:2 E4 G4 C4:1.5 D4:0.5 E4:4 F4 F4 F4:1.5 F4:0.5 F4 E4 E4 E4:0.5 E4:0.5 E4 D4 D4 E4 D4:2 G4:2'],
-      ['m-kubo', 'Bratře Kubo', 'snd:mel@130:C4 D4 E4 C4 C4 D4 E4 C4 E4 F4 G4:2 E4 F4 G4:2 G4:0.5 A4:0.5 G4:0.5 F4:0.5 E4 C4 G4:0.5 A4:0.5 G4:0.5 F4:0.5 E4 C4 C4 G3 C4:2']],
-    2: [['m-oda', 'Óda na radost (Beethoven)', 'snd:mel@130:E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 E4:1.5 D4:0.5 D4:2 E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 D4:1.5 C4:0.5 C4:2'],
-      ['m-ticha-noc', 'Tichá noc', 'snd:mel@150:G4:1.5 A4:0.5 G4 E4:3 G4:1.5 A4:0.5 G4 E4:3 D5:2 D5 B4:3 C5:2 C5 G4:3 A4:2 A4 C5:1.5 B4:0.5 A4 G4:1.5 A4:0.5 G4 E4:3'],
-      ['m-eliska', 'Pro Elišku (Beethoven)', 'snd:mel@100:E5:0.5 D#5:0.5 E5:0.5 D#5:0.5 E5:0.5 B4:0.5 D5:0.5 C5:0.5 A4:1.5 R:0.5 C4:0.5 E4:0.5 A4:0.5 B4:1.5 R:0.5 E4:0.5 G#4:0.5 B4:0.5 C5:1.5'],
-      ['m-osud', 'Osudová – 5. symfonie (Beethoven)', 'snd:mel@170:R:0.5 G4:0.5 G4:0.5 G4:0.5 Eb4:4 R:0.5 F4:0.5 F4:0.5 F4:0.5 D4:4']],
-    3: [['m-svatebni', 'Svatební sbor z Lohengrina (Wagner)', 'snd:mel@90:C4 F4:1.5 F4:0.5 F4:2 C4 G4:1.5 E4:0.5 F4:2 C4 F4:1.5 Bb4:0.5 Bb4 A4:1.5 G4:0.5 F4:1.5 E4:0.5 F4:1.5 G4:0.5 F4:2'],
-      ['m-nocni', 'Malá noční hudba (Mozart)', 'snd:mel@130:G4 R:0.5 D4:0.5 G4 R:0.5 D4:0.5 G4:0.5 D4:0.5 G4:0.5 B4:0.5 D5:2 C5 R:0.5 A4:0.5 C5 R:0.5 A4:0.5 C5:0.5 A4:0.5 F#4:0.5 A4:0.5 D4:2'],
-      ['m-ukolebavka', 'Ukolébavka (Brahms)', 'snd:mel@110:E4:0.5 E4:0.5 G4:2 E4:0.5 E4:0.5 G4:2 E4:0.5 G4:0.5 C5 B4:1.5 A4:0.5 A4 G4 D4:0.5 E4:0.5 F4 D4 D4:0.5 E4:0.5 F4:2'],
-      ['m-vltava', 'Vltava (Smetana)', 'snd:mel@150:E4 F#4 G4 A4 B4:2 B4:2 C5 C5 E5 C5 B4:2 B4:2 A4 A4 C5 A4 G4:2 G4:2 F#4 F#4 A4 F#4 E4:4']],
-    4: [['m-turecky', 'Turecký pochod (Mozart)', 'snd:mel@100:B4:0.25 A4:0.25 G#4:0.25 A4:0.25 C5:1 D5:0.25 C5:0.25 B4:0.25 C5:0.25 E5:1 F5:0.25 E5:0.25 D#5:0.25 E5:0.25 B5:0.25 A5:0.25 G#5:0.25 A5:0.25 B5:0.25 A5:0.25 G#5:0.25 A5:0.25 C6:2'],
-      ['m-largo', 'Largo z Novosvětské symfonie (Dvořák)', 'snd:mel@80:E4:1.5 G4:0.5 G4:2 E4:1.5 D4:0.5 C4:2 D4 E4 G4 E4 D4:4'],
-      ['m-toccata', 'Toccata a fuga d moll (Bach)', 'snd:mel@60:A5:0.25 G5:0.25 A5:3 G5:0.25 F5:0.25 E5:0.25 D5:0.25 C#5:1.5 D5:3'],
-      ['m-kral-hor', 'V jeskyni krále hor (Grieg)', 'snd:mel@130:B3:0.5 C#4:0.5 D4:0.5 E4:0.5 F#4:0.5 D4:0.5 F#4 F4:0.5 C#4:0.5 F4 E4:0.5 C4:0.5 E4 B3:0.5 C#4:0.5 D4:0.5 E4:0.5 F#4:0.5 D4:0.5 F#4:0.5 B4:0.5 A4:0.5 F#4:0.5 D4:0.5 F#4:0.5 A4:2']],
-    5: [['m-habanera', 'Habanera z Carmen (Bizet)', 'snd:mel@100:D5:1.5 C#5:0.5 C5 C5 B4:0.5 Bb4:0.5 A4 Ab4:0.5 G4:1.5'],
-      ['m-kanon', 'Kánon D dur (Pachelbel)', 'snd:mel@100:F#5:2 E5:2 D5:2 C#5:2 B4:2 A4:2 B4:2 C#5:2'],
-      ['m-rano', 'Ráno z Peer Gynta (Grieg)', 'snd:mel@130:G4 E4 D4 C4 D4 E4 G4 E4 D4 C4 D4:0.5 E4:0.5 D4:0.5 E4:0.5 G4 E4 G4 A4 E4 A4 G4 E4 D4 C4:3'],
-      ['m-mesicni', 'Měsíční sonáta (Beethoven)', 'snd:mel@56:G#3:0.333 C#4:0.333 E4:0.334 G#3:0.333 C#4:0.333 E4:0.334 G#3:0.333 C#4:0.333 E4:0.334 G#3:0.333 C#4:0.333 E4:0.334 A3:0.333 C#4:0.333 E4:0.334 A3:0.333 C#4:0.333 E4:0.334 A3:0.333 D4:0.333 F#4:0.334 A3:0.333 D4:0.333 F#4:0.334']],
+  // skutečné nahrávky z Wikimedia Commons: 'snd:<dotaz>' (viz js/sound.js); štítek se na žetonu nezobrazuje
+  { id: 'zvuk-zvire', cat: 'zvu', t: 'Jaké zvíře to je?', typ: 'text', q: {
+    1: [['z-pes', 'pes', 'snd:dog barking'], ['z-kocka', 'kočka', 'snd:cat meowing'], ['z-krava', 'kráva', 'snd:cow mooing'], ['z-kohout', 'kohout', 'snd:rooster crowing'],
+      ['z-ovce', 'ovce', 'snd:sheep bleating']],
+    2: [['z-kun', 'kůň', 'snd:horse neighing'], ['z-prase', 'prase', 'snd:pig grunting'], ['z-kachna', 'kachna', 'snd:duck quacking'], ['z-osel', 'osel', 'snd:donkey braying'],
+      ['z-koza', 'koza', 'snd:goat bleating']],
+    3: [['z-lev', 'lev', 'snd:lion roaring'], ['z-slon', 'slon', 'snd:elephant trumpeting'], ['z-vlk', 'vlk', 'snd:wolf howling'], ['z-husa', 'husa', 'snd:goose honking'],
+      ['z-kruta', 'krocan', 'snd:turkey gobbling']],
+    4: [['z-delfin', 'delfín', 'snd:dolphin whistles'], ['z-velryba', 'keporkak (velryba)', 'snd:humpback whale song'], ['z-jelen', 'jelen (troubení v říji)', 'snd:red deer roaring rut'],
+      ['z-pav', 'páv', 'snd:peacock call'], ['z-gibon', 'gibbon', 'snd:gibbon song']],
+    5: [['z-rosnicka', 'rosnička', 'snd:Hyla arborea'], ['z-kunka', 'kuňka', 'snd:Bombina bombina'], ['z-cvrcek', 'cvrček', 'snd:Gryllus campestris'],
+      ['z-liska', 'liška', 'snd:red fox scream'], ['z-sovice', 'puštík', 'snd:Strix aluco']],
   } },
-  { id: 'akord', cat: 'zvu', t: 'Dur, nebo moll?', typ: 'volba', opt: ['dur', 'moll'], q: {
-    1: [['a-c', 'dur', 'snd:ch:C4,E4,G4'], ['a-am', 'moll', 'snd:ch:A3,C4,E4'], ['a-g', 'dur', 'snd:ch:G3,B3,D4'], ['a-em', 'moll', 'snd:ch:E4,G4,B4']],
-    2: [['a-f', 'dur', 'snd:ch:F3,A3,C4'], ['a-dm', 'moll', 'snd:ch:D4,F4,A4'], ['a-d', 'dur', 'snd:ch:D4,F#4,A4'], ['a-hm', 'moll', 'snd:ch:B3,D4,F#4']],
-    3: [['a-c6', 'dur', 'snd:ch:E4,G4,C5'], ['a-am6', 'moll', 'snd:ch:C4,E4,A4'], ['a-d64', 'dur', 'snd:ch:A3,D4,F#4'], ['a-cm64', 'moll', 'snd:ch:G3,C4,Eb4']],
-    4: [['a-es', 'dur', 'snd:ch:Eb3,G3,Bb3'], ['a-fism', 'moll', 'snd:ch:F#3,A3,C#4'], ['a-as', 'dur', 'snd:ch:Ab3,C4,Eb4'], ['a-bm', 'moll', 'snd:ch:Bb3,Db4,F4']],
-    5: [['a-c-open', 'dur', 'snd:ch:C3,G3,E4'], ['a-am-open', 'moll', 'snd:ch:A2,E3,C4'], ['a-des-open', 'dur', 'snd:ch:Db3,Ab3,F4'],
-      ['a-gism-open', 'moll', 'snd:ch:G#2,D#3,B3'], ['a-dm-open', 'moll', 'snd:ch:D3,A3,F4']],
+  { id: 'zvuk-ptak', cat: 'zvu', t: 'Který pták to je?', typ: 'text', q: {
+    1: [['p-kukacka', 'kukačka', 'snd:Cuculus canorus'], ['p-kos', 'kos', 'snd:Turdus merula song'], ['p-vrana', 'vrána', 'snd:Corvus corone'], ['p-holub', 'holub', 'snd:Columba livia']],
+    2: [['p-sykora', 'sýkora koňadra', 'snd:Parus major song'], ['p-vrabec', 'vrabec', 'snd:Passer domesticus'], ['p-datel', 'datel / strakapoud (bubnování)', 'snd:Dendrocopos major drumming'],
+      ['p-racek', 'racek', 'snd:Larus argentatus']],
+    3: [['p-slavik', 'slavík', 'snd:Luscinia megarhynchos'], ['p-skrivan', 'skřivan', 'snd:Alauda arvensis'], ['p-havran', 'havran', 'snd:Corvus frugilegus'],
+      ['p-sojka', 'sojka', 'snd:Garrulus glandarius'], ['p-penkava', 'pěnkava', 'snd:Fringilla coelebs song']],
+    4: [['p-zluna', 'žluna zelená', 'snd:Picus viridis'], ['p-jerab', 'jeřáb', 'snd:Grus grus'], ['p-krkavec', 'krkavec', 'snd:Corvus corax'], ['p-vyr', 'výr', 'snd:Bubo bubo'],
+      ['p-cap', 'čáp (klapání)', 'snd:Ciconia ciconia']],
+    5: [['p-chrastal', 'chřástal polní', 'snd:Crex crex'], ['p-bukac', 'bukač', 'snd:Botaurus stellaris'], ['p-lelek', 'lelek', 'snd:Caprimulgus europaeus'],
+      ['p-dudek', 'dudek', 'snd:Upupa epops'], ['p-moudivlacek', 'moudivláček', 'snd:Remiz pendulinus']],
   } },
-  { id: 'interval', cat: 'zvu', t: 'Jaký je to interval?', typ: 'text', q: {
-    1: [['i1', 'prima (stejný tón)', 'snd:iv:C4,C4'], ['i2', 'oktáva', 'snd:iv:C4,C5'], ['i3', 'oktáva', 'snd:iv:A3,A4'], ['i4', 'prima (stejný tón)', 'snd:iv:E4,E4']],
-    2: [['i5', 'kvinta', 'snd:iv:C4,G4'], ['i6', 'kvinta', 'snd:iv:D4,A4'], ['i7', 'kvarta', 'snd:iv:C4,F4'], ['i8', 'kvarta', 'snd:iv:G3,C4']],
-    3: [['i9', 'velká tercie', 'snd:iv:C4,E4'], ['i10', 'velká tercie', 'snd:iv:F4,A4'], ['i11', 'malá tercie', 'snd:iv:A3,C4'], ['i12', 'malá tercie', 'snd:iv:E4,G4']],
-    4: [['i13', 'velká sexta', 'snd:iv:C4,A4'], ['i14', 'malá septima', 'snd:iv:G3,F4'], ['i15', 'velká sekunda', 'snd:iv:D4,E4'], ['i16', 'malá sexta', 'snd:iv:E4,C5']],
-    5: [['i17', 'tritón (zvětšená kvarta)', 'snd:iv:F4,B4'], ['i18', 'tritón (zvětšená kvarta)', 'snd:iv:C4,F#4'], ['i19', 'velká septima', 'snd:iv:C4,B4'],
-      ['i20', 'malá sekunda', 'snd:iv:E4,F4'], ['i21', 'malá septima', 'snd:iv:A3,G4']],
+  { id: 'zvuk-nastroj', cat: 'zvu', t: 'Jaký hudební nástroj hraje?', typ: 'text', q: {
+    1: [['n-klavir', 'klavír', 'snd:piano solo'], ['n-kytara', 'kytara', 'snd:acoustic guitar'], ['n-housle', 'housle', 'snd:violin solo'], ['n-buben', 'bicí (bubny)', 'snd:drum kit'],
+      ['n-trubka', 'trubka', 'snd:trumpet solo']],
+    2: [['n-fletna', 'příčná flétna', 'snd:flute solo'], ['n-saxofon', 'saxofon', 'snd:saxophone'], ['n-varhany', 'varhany', 'snd:pipe organ'], ['n-akordeon', 'akordeon', 'snd:accordion'],
+      ['n-harmonika', 'foukací harmonika', 'snd:harmonica']],
+    3: [['n-cello', 'violoncello', 'snd:cello solo'], ['n-harfa', 'harfa', 'snd:harp'], ['n-banjo', 'banjo', 'snd:banjo'], ['n-xylofon', 'xylofon', 'snd:xylophone'],
+      ['n-klarinet', 'klarinet', 'snd:clarinet']],
+    4: [['n-cembalo', 'cembalo', 'snd:harpsichord'], ['n-dudy', 'dudy', 'snd:bagpipes'], ['n-lesni-roh', 'lesní roh', 'snd:French horn'], ['n-pozoun', 'pozoun', 'snd:trombone'],
+      ['n-tympany', 'tympány', 'snd:timpani']],
+    5: [['n-hoboj', 'hoboj', 'snd:oboe'], ['n-fagot', 'fagot', 'snd:bassoon'], ['n-didgeridoo', 'didgeridoo', 'snd:didgeridoo'], ['n-sitar', 'sitár', 'snd:sitar'],
+      ['n-theremin', 'theremin', 'snd:theremin']],
   } },
-  { id: 'morse', cat: 'zvu', t: 'Co zaznělo v morseovce?', typ: 'text', q: {
-    1: [['x1', 'SOS', 'snd:morse:SOS'], ['x2', 'E', 'snd:morse:E'], ['x3', 'T', 'snd:morse:T'], ['x4', 'O', 'snd:morse:O']],
-    2: [['x5', 'A', 'snd:morse:A'], ['x6', 'N', 'snd:morse:N'], ['x7', 'I', 'snd:morse:I'], ['x8', 'M', 'snd:morse:M']],
-    3: [['x9', 'S', 'snd:morse:S'], ['x10', 'H', 'snd:morse:H'], ['x11', 'K', 'snd:morse:K'], ['x12', 'R', 'snd:morse:R']],
-    4: [['x13', 'OK', 'snd:morse:OK'], ['x14', 'ANO', 'snd:morse:ANO'], ['x15', 'NE', 'snd:morse:NE'], ['x16', 'AHOJ', 'snd:morse:AHOJ']],
-    5: [['x17', 'PRAHA', 'snd:morse:PRAHA'], ['x18', 'KVIZ', 'snd:morse:KVIZ'], ['x19', 'VODA', 'snd:morse:VODA'], ['x20', 'LES', 'snd:morse:LES']],
+  { id: 'zvuk-vec', cat: 'zvu', t: 'Co to zní?', typ: 'text', q: {
+    1: [['v-zvon', 'zvon', 'snd:church bell ringing'], ['v-telefon', 'zvonící telefon', 'snd:telephone ringing'], ['v-hodiny', 'tikání hodin', 'snd:clock ticking'],
+      ['v-hrom', 'hrom (bouřka)', 'snd:thunder'], ['v-dest', 'déšť', 'snd:rain']],
+    2: [['v-vlak', 'vlak', 'snd:train passing'], ['v-sirena', 'siréna', 'snd:siren'], ['v-klakson', 'klakson auta', 'snd:car horn'], ['v-vrtulnik', 'vrtulník', 'snd:helicopter'],
+      ['v-budik', 'budík', 'snd:alarm clock']],
+    3: [['v-psaci-stroj', 'psací stroj', 'snd:typewriter'], ['v-pila', 'motorová pila', 'snd:chainsaw'], ['v-vysavac', 'vysavač', 'snd:vacuum cleaner'], ['v-zip', 'zip', 'snd:zipper'],
+      ['v-ohen', 'praskání ohně', 'snd:fire crackling']],
+    4: [['v-parni', 'parní lokomotiva', 'snd:steam locomotive whistle'], ['v-metronom', 'metronom', 'snd:metronome'], ['v-konvice', 'vařící konvice', 'snd:kettle boiling'],
+      ['v-sklo', 'rozbití skla', 'snd:glass breaking'], ['v-pingpong', 'stolní tenis', 'snd:table tennis']],
+    5: [['v-modem', 'vytáčené připojení (modem)', 'snd:dial-up modem'], ['v-morse', 'telegraf (morseovka)', 'snd:telegraph morse code'], ['v-gramofon', 'gramofon (praskání desky)', 'snd:vinyl record crackle'],
+      ['v-tramvaj', 'tramvaj', 'snd:tram bell'], ['v-kos', 'kosení kosou', 'snd:scythe mowing']],
   } },
 ];

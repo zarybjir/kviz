@@ -2,10 +2,16 @@
 // draw(v, ctl): v = pohled na hru (view z game.js), ctl = {
 //   me: 'all' (jedno zařízení) | id hráče, on: [online?] | null, lead: smí spustit další kolo,
 //   act(akce bez p), next(), again() (nová hra po konci, jen místní), quit() }
-import { $, el } from './ui.js';
+import { $, el, toast } from './ui.js';
 import { CATS, DIFFS } from './data.js';
 import { panelOnly, isSnd } from './topics.js';
-import { play } from './sound.js';
+import { play, known } from './sound.js';
+
+// přehrání zvuku: chyba = hláška, po načtení překreslit (ukáže autora a licenci)
+let last = null;
+function sound(spec) {
+  play(spec).then(() => last && draw(...last)).catch(() => toast('Zvuk se nepodařilo načíst. Je zařízení online?'));
+}
 
 let peek = null; // index odkryté otázky, jejíž detail je v panelu
 let lastKey = '';
@@ -35,6 +41,7 @@ function pic(img, cls) {
 }
 
 export function draw(v, ctl) {
+  last = [v, ctl];
   const r = v.r, n = r.q.length;
   const mine = r.phase !== 'end' && (ctl.me === 'all' || ctl.me === r.turn);
   const name = (p) => v.players[p].name;
@@ -72,7 +79,7 @@ export function draw(v, ctl) {
     }, c, st === 'ok' || st === 'bad' ? el('span', { class: 'mk' }, st === 'ok' ? '✓' : '✗') : null,
       el('span', { class: 'k' + (onCard ? ' long' : '') }, label));
     it.onclick = () => {
-      if (snd && (pickable || st)) play(q.img); // zvuk se přehraje při každém klepnutí
+      if (snd && (pickable || st)) sound(q.img); // zvuk se přehraje při každém klepnutí
       if (pickable) { if (r.sel !== i || !snd) ctl.act({ type: 'pick', i }); }
       else if (st) { peek = peek === i ? null : i; draw(v, ctl); }
     };
@@ -95,10 +102,13 @@ export function draw(v, ctl) {
     return el('div', { class: 'card' }, q.img ? pic(q.img, 'pic') : null,
       el('div', { class: 'tx' }, el('div', { class: 'tt' }, r.t),
         isSnd(q.img) ? sndBtn(q.img) : el('div', { class: 'qq' }, q.full || q.k),
+        isSnd(q.img) && known(q.img) ? credit(known(q.img)) : null,
         showA && 'a' in q ? el('div', { class: 'aa' }, ansFull(r, q)) : null,
         showA && r.typ !== 'text' && r.yes[i] !== null ? el('div', { class: 'tt' }, `Odpověď hráče: ${guess(r, r.yes[i])}`) : null));
   };
-  const sndBtn = (spec) => { const x = el('button', { class: 'btn sm' }, '🔊 Přehrát znovu'); x.onclick = () => play(spec); return x; };
+  const sndBtn = (spec) => { const x = el('button', { class: 'btn sm' }, '🔊 Přehrát znovu'); x.onclick = () => sound(spec); return x; };
+  // autor a licence nahrávky (licence CC vyžadují uvedení)
+  const credit = (s) => el('div', { class: 'credit' }, 'Nahrávka: ', el('a', { href: s.page, target: '_blank', rel: 'noopener' }, s.author), ` · ${s.license} · Wikimedia Commons`);
   const btns = (...bs) => el('div', { class: 'btns' + (bs.length === 1 ? ' one' : '') }, ...bs);
   const btn = (txt, cls, fn) => { const x = el('button', { class: 'btn ' + cls }, txt); x.onclick = fn; return x; };
 

@@ -8,13 +8,19 @@ import { draw, resetBoard } from './board.js';
 import { Host, Client } from './online.js';
 import { initPwa } from './pwa.js';
 import base from '../otazky/cs.js';
-import { merged } from './topics.js';
+import { merged, isSnd } from './topics.js';
 import { openEditor } from './editor.js';
 
 const rand = Math.random;
 // témata ke hře: původní + úpravy z editoru
-let topics = merged(base, store.edits());
-const reloadTopics = () => { topics = merged(base, store.edits()); };
+// bez internetu se zvuková témata nehrají (nahrávky se načítají z Wikimedia Commons)
+const withSnd = (t) => Object.values(t.q).flat().some((x) => isSnd(x[2]));
+let all = merged(base, store.edits());
+let topics = all;
+const reloadTopics = () => { all = merged(base, store.edits()); topics = navigator.onLine ? all : all.filter((t) => !withSnd(t)); };
+reloadTopics();
+addEventListener('online', reloadTopics);
+addEventListener('offline', reloadTopics);
 let sess = null; // běžící hra: { kind: 'local' | 'host' | 'client', ... }
 
 document.title = APP_NAME;

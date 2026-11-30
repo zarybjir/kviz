@@ -101,9 +101,13 @@ function edit(id) {
       del.onclick = () => { items.splice(j, 1); sync(); paintItems(); check(); };
       const extra = [
         inp(x[3], (v) => { x[3] = v.trim() ? v : null; }, { placeholder: 'celé znění (nepovinné)' }),
-        inp(x[2], (v) => { x[2] = v.trim() ? v.trim() : null; }, { placeholder: 'emoji / snd:… (nepovinné)' }),
+        inp(x[2], (v) => { x[2] = v.trim() ? v.trim() : null; }, { placeholder: 'emoji nebo snd:hledání na Commons' }),
       ];
-      if (isSnd(x[2])) { const p = el('button', { class: 'btn sm' }, '🔊'); p.onclick = () => play(x[2]); extra.push(p); }
+      if (isSnd(x[2])) {
+        const p = el('button', { class: 'btn sm' }, '🔊');
+        p.onclick = () => play(x[2]).then((i) => toast(`${i.title} (${i.author}, ${i.license})`, 5000)).catch(() => toast('Nahrávka nenalezena nebo chybí internet.'));
+        extra.push(p);
+      }
       return el('div', { class: 'item' },
         el('div', { class: 'r1' }, lv, inp(x[0], (v) => { x[0] = v; }, { placeholder: 'štítek', maxlength: 18 }), del),
         el('div', { class: 'r2' }, answer(x)),

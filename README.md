@@ -12,7 +12,8 @@ Kvízová hra pro více hráčů v prohlížeči. Každé kolo má jedno téma u
   posouvá celé pásmo.
 - Volitelně **okamžité odkrytí**: klepnutí na žeton hned ukáže odpověď.
 - Volitelně **bez otázek s delším zněním** (na žetonu je jen zkratka a celé znění až v panelu).
-- **Zvukové otázky** (melodie, akordy, intervaly, morseovka) – klepnutím na žeton se zvuk přehraje.
+- **Zvukové otázky**: skutečné nahrávky zvířat, ptáků, hudebních nástrojů a věcí z Wikimedia Commons
+  (volné licence, autor je uveden u otázky). Potřebují internet.
 - **Editor otázek**: každou kartu jde vypnout nebo upravit (ukládá se v zařízení).
 - Hraje se do 20 bodů (lze změnit v nastavení).
 - **Hra na jednom zařízení** (předávání telefonu) nebo **online** – zakladatel pošle ostatním

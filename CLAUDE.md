@@ -39,9 +39,14 @@ a `index.html` (`<title>`, `apple-mobile-web-app-title`).
 - **Celé znění na žetonu:** krátké celé znění (do `FULL_ON_CARD` znaků) je přímo na žetonu
   drobným písmem; jen delší vyžaduje rozkliknutí (`panelOnly` v `topics.js`). Na to se vážou
   `long` i dvojí klepnutí při okamžitém odkrytí.
-- **Zvuky** (`snd:…` v poli obrázku, `js/sound.js`, syntéza WebAudio bez nahrávek – melodie jen
-  volná díla): klepnutí na žeton zvuk přehraje (i opakovaně), na žetonu je 🔊 a pořadové číslo;
-  odpověď se odkrývá tlačítkem v panelu, ani při okamžitém odkrytí ne klepnutím.
+- **Zvuky** = skutečné nahrávky z Wikimedia Commons (`snd:<hledání>` nebo `snd:File:<soubor>`
+  v poli obrázku, `js/sound.js`). Hledá se až na zařízení hráče (ze sandboxu Commons dostupné
+  není), vybraný soubor se pamatuje v `kviz-snd`, hraje se max. 8 s, v panelu je autor a licence
+  (CC vyžaduje uvedení), název souboru se neukazuje (prozradil by odpověď). Bez internetu se
+  zvuková témata nehrají. Klepnutí na žeton zvuk přehraje (i opakovaně), na žetonu je 🔊
+  a pořadové číslo; odpověď se odkrývá tlačítkem v panelu, ani při okamžitém odkrytí ne klepnutím.
+  Syntetizované zvuky uživatel nechce. Špatně vybranou nahrávku jde v editoru opravit dotazem
+  nebo přesným `File:…` (tlačítko 🔊 v editoru ukáže název a autora).
 - **Editor otázek** (`js/editor.js`, obrazovky `editor` a `edtopic`): každá karta (téma) má
   unikátní `id`; jde ji vypnout nebo upravit. Úpravy jsou v localStorage `kviz-edit`, ke hře je
   skládá `merged()` z `topics.js` (neplatná úprava se ignoruje). Původní `otazky/cs.js` se nemění.

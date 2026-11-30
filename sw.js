@@ -1,7 +1,7 @@
 // ---------- service worker ----------
 // Při každé změně souborů aplikace zvyš CACHE_V. Nový soubor přidej do FILES (hlídá tests/run.js).
 // Soubory se berou jen z cache dané verze – nová verze přijde celá najednou, nikdy napůl.
-const CACHE_V = 'kviz-6';
+const CACHE_V = 'kviz-7';
 const FILES = [
   './', './index.html', './manifest.webmanifest', './css/style.css',
   './js/app.js', './js/board.js', './js/data.js', './js/game.js', './js/net.js', './js/online.js',
