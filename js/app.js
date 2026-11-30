@@ -7,9 +7,14 @@ import { newGame, act, view, fits } from './game.js';
 import { draw, resetBoard } from './board.js';
 import { Host, Client } from './online.js';
 import { initPwa } from './pwa.js';
-import topics from '../otazky/cs.js';
+import base from '../otazky/cs.js';
+import { merged } from './topics.js';
+import { openEditor } from './editor.js';
 
 const rand = Math.random;
+// témata ke hře: původní + úpravy z editoru
+let topics = merged(base, store.edits());
+const reloadTopics = () => { topics = merged(base, store.edits()); };
 let sess = null; // běžící hra: { kind: 'local' | 'host' | 'client', ... }
 
 document.title = APP_NAME;
@@ -62,6 +67,8 @@ function menu() {
 }
 document.querySelectorAll('[data-back]').forEach((b) => { b.onclick = () => leaveOnline(); });
 $('goRules').onclick = () => show('rules');
+$('goEditor').onclick = () => openEditor(base, reloadTopics);
+$('edBack').onclick = () => openEditor(base, reloadTopics);
 $('goSettings').onclick = () => {
   optsInto($('setOpts'), store.settings(), store.saveSettings);
   show('settings');

@@ -34,6 +34,7 @@
       <button class="btn" id="goRules">Pravidla</button>
       <button class="btn" id="goSettings">Nastavení</button>
     </div>
+    <button class="btn" id="goEditor">Editor otázek</button>
     <button class="btn ghost" id="install" hidden>Nainstalovat aplikaci</button>
     <p class="hint" id="iosHint" hidden>Instalace v iPhonu: Sdílet → Přidat na plochu.</p>
   </div>
@@ -110,6 +111,7 @@
     <p>Správná odpověď = 1 bod do kola a hraje další hráč. Špatná odpověď = konec kola pro hráče a za celé kolo 0 bodů.</p>
     <p>Kdo neví, může kolo <b>vzdát</b> – body získané v kole si ponechá a dál v kole nehraje.</p>
     <p>Kolo končí, když jsou odkryté všechny otázky nebo už nikdo nehraje. Body z kola se připíšou. Další kolo začíná další hráč.</p>
+    <p><b>Zvukové otázky:</b> klepnutí na žeton s 🔊 zvuk přehraje, jde ho pustit znovu. Odpověď se odkrývá tlačítkem pod deskou.</p>
     <p><b>Obtížnost a okruhy</b> se volí před hrou. Každé kolo míchá lehčí a těžší otázky; s vyšší obtížností jsou těžší všechny otázky, nejen některé.</p>
     <p>Volba <b>Odkrytí žetonu: hned po klepnutí</b> odkryje odpověď rovnou klepnutím na žeton (odpovídá se předem nahlas). U otázky, jejíž celé znění je vidět až v panelu, první klepnutí otázku jen vybere a odkryje až druhé.
       Takové otázky jde v nastavení i úplně vypnout.</p>
@@ -123,6 +125,18 @@
   <header class="top"><button class="icon" data-back aria-label="Zpět">←</button><h2>Nastavení</h2></header>
   <p class="hint">Výchozí hodnoty pro novou hru.</p>
   <div class="opts" id="setOpts"></div>
+</section>
+
+<!-- ---------- editor otázek ---------- -->
+<section id="editor" class="scr">
+  <header class="top"><button class="icon" data-back aria-label="Zpět">←</button><h2>Editor otázek</h2></header>
+  <p class="hint">Vypnutá karta se nehraje. Klepnutím na kartu ji jde upravit. Úpravy se ukládají v tomto zařízení; online hra používá otázky zakladatele.</p>
+  <input id="edFilter" class="search" placeholder="Hledat kartu" autocomplete="off">
+  <div id="edList" class="edlist"></div>
+</section>
+<section id="edtopic" class="scr">
+  <header class="top"><button class="icon" id="edBack" aria-label="Zpět">←</button><h2>Úprava karty</h2></header>
+  <div id="edForm" class="edform"></div>
 </section>
 
 <div id="toast" class="toast" hidden></div>

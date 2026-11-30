@@ -7,13 +7,15 @@
 // a je sám první; při shodě na prvním místě se hraje dál.
 import { shuffle, clone } from './util.js';
 import { DIFFS, MIX, IN_BAND } from './data.js';
+import { panelOnly, isSnd } from './topics.js';
 
 // stav žetonu: null = zakrytý, 'ok' / 'bad' = odkrytý při hře, 'end' = odkrytý po konci kola
 // out[p]: null = hraje, 'pass' = vzdal, 'bad' = odpověděl špatně
 // typy: 'ano' (odkrývají se jen položky s odpovědí ano; odkrytí „ne“ = chyba), 'volba' (jedna z r.opt), 'poradi' (místo 1..count podle hodnoty v, r.sort),
 // 'text' (odpověď potvrdí hráč). U 'ano', 'volba' a 'poradi' hra vyhodnotí odpověď sama.
 // g.instant: pick rovnou odkryje (ano/ne vyhodnotí, jinak 'check' i pro volbu a pořadí);
-//   otázku s celým zněním (full) první pick jen vybere, odkryje druhý pick nebo 'reveal'
+//   otázku s celým zněním jen v panelu (panelOnly) první pick jen vybere, odkryje druhý pick nebo 'reveal';
+//   zvukovou otázku (isSnd) pick jen vybere, odkryje 'reveal'
 // phase: 'pick' (výběr otázky) → 'answer' (otázka vybraná, jde přepnout na jinou) → u typu 'text' 'check'
 //        (odpověď odkrytá, čeká se na potvrzení) → zpět 'pick'; po kole 'end'
 
@@ -28,9 +30,10 @@ export function newGame({ names, target, count, diff = 2, cats = null, instant =
   return g;
 }
 
-// otázky tématu jako [{ x: položka, lv: úroveň }]; long = false vynechá otázky s celým zněním
+// otázky tématu jako [{ x: položka, lv: úroveň }]; long = false vynechá otázky, jejichž celé
+// znění se na žeton nevejde (je jen v panelu)
 const items = (t, long = true) => Object.entries(t.q)
-  .flatMap(([lv, arr]) => arr.filter((x) => long || !x[3]).map((x) => ({ x, lv: +lv })));
+  .flatMap(([lv, arr]) => arr.filter((x) => long || !panelOnly(x[3])).map((x) => ({ x, lv: +lv })));
 
 // hraje se téma při daných volbách? (okruh, dost otázek, dost otázek v pásmu obtížnosti)
 export function fits(t, { count, diff = 2, cats = null, long = true }) {
@@ -100,10 +103,12 @@ export function act(g, a, ctx) {
     case 'pick':
       if (r.phase !== 'pick' && r.phase !== 'answer') return 'phase'; // výběr jde volně přepínat
       if (!Number.isInteger(a.i) || r.st[a.i] !== null || a.i >= r.q.length) return 'bad';
-      // okamžité odkrytí: klepnutí hned odkryje; otázku s celým zněním jen vybere (nejdřív ji přečíst)
-      if (g.instant && r.phase === 'answer' && r.sel === a.i) return reveal(g);
+      // okamžité odkrytí: klepnutí hned odkryje; otázku s celým zněním jen v panelu nejdřív vybere
+      // (přečíst) a odkryje druhé klepnutí; zvuk jen vybere (přehrát), odkryje se tlačítkem
+      const q = r.q[a.i], twoStep = panelOnly(q.full), snd = isSnd(q.img);
+      if (g.instant && r.phase === 'answer' && r.sel === a.i) return snd ? null : reveal(g);
       r.sel = a.i; r.phase = 'answer'; r.last = null;
-      if (g.instant && !r.q[a.i].full) return reveal(g);
+      if (g.instant && !twoStep && !snd) return reveal(g);
       return null;
     case 'choose': {
       if (r.phase !== 'answer') return 'phase';

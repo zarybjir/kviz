@@ -4,6 +4,8 @@
 //   act(akce bez p), next(), again() (nová hra po konci, jen místní), quit() }
 import { $, el } from './ui.js';
 import { CATS, DIFFS } from './data.js';
+import { panelOnly, isSnd } from './topics.js';
+import { play } from './sound.js';
 
 let peek = null; // index odkryté otázky, jejíž detail je v panelu
 let lastKey = '';
@@ -28,6 +30,7 @@ const fit = (s) => {
 
 function pic(img, cls) {
   if (!img) return null;
+  if (isSnd(img)) return el('span', { class: cls }, '🔊');
   return isPic(img) ? el('span', { class: cls }, el('img', { src: './' + img, alt: '' })) : el('span', { class: cls }, img);
 }
 
@@ -51,19 +54,26 @@ export function draw(v, ctl) {
   r.q.forEach((q, i) => {
     const st = r.st[i];
     const [x, y] = pos(i, n);
-    const pickable = mine && (r.phase === 'pick' || r.phase === 'answer') && st === null && (r.sel !== i || v.instant);
+    const snd = isSnd(q.img);
+    const pickable = mine && (r.phase === 'pick' || r.phase === 'answer') && st === null && (r.sel !== i || v.instant || snd);
     const shown = 'a' in q; // odkrytá, nebo právě odkrytá k potvrzení
     const c = el('span', { class: 'c' + (q.img ? ' pic' : '') + (shown ? ' shown' : '') });
-    if (q.img) c.append(isPic(q.img) ? el('img', { src: './' + q.img, alt: '' }) : el('span', { class: 'em' }, q.img));
+    if (snd) c.append(el('span', { class: 'em' }, '🔊'));
+    else if (q.img) c.append(isPic(q.img) ? el('img', { src: './' + q.img, alt: '' }) : el('span', { class: 'em' }, q.img));
+    // popisek: u zvuku pořadí, jinak celé znění, když se vejde, jinak štítek
+    const onCard = q.full && !panelOnly(q.full);
+    const label = snd ? String(i + 1) : onCard ? q.full : q.k;
     if (shown) { const t = ansText(r, q); c.append(el('span', { class: 'ans ' + fit(t) }, t)); }
     const it = el('button', {
       class: `it ${st || ''}${r.sel === i ? ' sel' : ''}${pickable ? ' pickable' : ''}${fresh === i ? ' fresh' : ''}`,
       style: `left:${x}%;top:${y}%`,
       disabled: !(pickable || st || r.sel === i),
       'aria-label': q.full || q.k,
-    }, c, st === 'ok' || st === 'bad' ? el('span', { class: 'mk' }, st === 'ok' ? '✓' : '✗') : null, el('span', { class: 'k' }, q.k));
+    }, c, st === 'ok' || st === 'bad' ? el('span', { class: 'mk' }, st === 'ok' ? '✓' : '✗') : null,
+      el('span', { class: 'k' + (onCard ? ' long' : '') }, label));
     it.onclick = () => {
-      if (pickable) ctl.act({ type: 'pick', i });
+      if (snd && (pickable || st)) play(q.img); // zvuk se přehraje při každém klepnutí
+      if (pickable) { if (r.sel !== i || !snd) ctl.act({ type: 'pick', i }); }
       else if (st) { peek = peek === i ? null : i; draw(v, ctl); }
     };
     b.append(it);
@@ -83,10 +93,12 @@ export function draw(v, ctl) {
   const card = (i, showA) => {
     const q = r.q[i];
     return el('div', { class: 'card' }, q.img ? pic(q.img, 'pic') : null,
-      el('div', { class: 'tx' }, el('div', { class: 'tt' }, r.t), el('div', { class: 'qq' }, q.full || q.k),
+      el('div', { class: 'tx' }, el('div', { class: 'tt' }, r.t),
+        isSnd(q.img) ? sndBtn(q.img) : el('div', { class: 'qq' }, q.full || q.k),
         showA && 'a' in q ? el('div', { class: 'aa' }, ansFull(r, q)) : null,
         showA && r.typ !== 'text' && r.yes[i] !== null ? el('div', { class: 'tt' }, `Odpověď hráče: ${guess(r, r.yes[i])}`) : null));
   };
+  const sndBtn = (spec) => { const x = el('button', { class: 'btn sm' }, '🔊 Přehrát znovu'); x.onclick = () => play(spec); return x; };
   const btns = (...bs) => el('div', { class: 'btns' + (bs.length === 1 ? ' one' : '') }, ...bs);
   const btn = (txt, cls, fn) => { const x = el('button', { class: 'btn ' + cls }, txt); x.onclick = fn; return x; };
 

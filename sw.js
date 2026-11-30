@@ -1,11 +1,11 @@
 // ---------- service worker ----------
 // Při každé změně souborů aplikace zvyš CACHE_V. Nový soubor přidej do FILES (hlídá tests/run.js).
 // Soubory se berou jen z cache dané verze – nová verze přijde celá najednou, nikdy napůl.
-const CACHE_V = 'kviz-5';
+const CACHE_V = 'kviz-6';
 const FILES = [
   './', './index.html', './manifest.webmanifest', './css/style.css',
   './js/app.js', './js/board.js', './js/data.js', './js/game.js', './js/net.js', './js/online.js',
-  './js/pwa.js', './js/store.js', './js/ui.js', './js/util.js',
+  './js/pwa.js', './js/store.js', './js/ui.js', './js/util.js', './js/topics.js', './js/sound.js', './js/editor.js',
   './otazky/cs.js', './lib/peerjs.min.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png',
 ];

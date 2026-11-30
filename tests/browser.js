@@ -83,6 +83,32 @@ try {
   await p.screenshot({ path: path.join(out, 'konec.png') });
   await ctx.close();
 
+  // ---------- editor otázek a zvukové otázky ----------
+  {
+    const c2 = await browser.newContext({ viewport: { width: 390, height: 860 } });
+    const e = await c2.newPage();
+    watch(e, 'editor');
+    await e.goto(url);
+    await e.click('#goEditor');
+    await e.click('.edrow >> nth=0 >> .edname');
+    await e.fill('.edform .fld input >> nth=0', 'Upravená karta');
+    await e.click('#edForm >> text=Uložit');
+    ok(await e.isVisible('.edrow >> nth=0 >> text=Upravená karta'), 'editor: úprava karty se uloží');
+    await e.click('.edrow >> nth=0 >> .sw');
+    const ed = await e.evaluate(() => JSON.parse(localStorage.getItem('kviz-edit')));
+    ok(Object.values(ed)[0].off && Object.values(ed)[0].t, 'editor: karta vypnutá i s úpravou');
+    // jen okruh Zvuky
+    await e.evaluate(() => localStorage.setItem('kviz-set', JSON.stringify({ cats: ['zvu'] })));
+    await e.goto(url);
+    await e.click('#goLocal'); await e.click('#localStart');
+    ok(await e.isVisible('.it .em >> text=🔊'), 'zvukové žetony mají 🔊');
+    await e.click('.it.pickable >> nth=0');
+    ok(await e.isVisible('#panel >> text=Přehrát znovu'), 'zvuk: tlačítko Přehrát znovu');
+    await e.click('#panel >> text=Přehrát znovu');
+    await e.screenshot({ path: path.join(out, 'zvuk.png') });
+    await c2.close();
+  }
+
   // ---------- online ve třech záložkách ----------
   const octx = await browser.newContext({ viewport: { width: 390, height: 800 } });
   const [h, a, b] = await Promise.all([octx.newPage(), octx.newPage(), octx.newPage()]);

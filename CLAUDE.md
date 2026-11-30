@@ -36,6 +36,15 @@ a `index.html` (`<title>`, `apple-mobile-web-app-title`).
   klepnutí jen vybere, odkryje druhé klepnutí nebo tlačítko.
 - **Otázky s delším zněním** (`g.long`, výchozí ano): při vypnutí se vynechají položky s `full`
   (`items(t, long)`, platí i pro `fits`).
+- **Celé znění na žetonu:** krátké celé znění (do `FULL_ON_CARD` znaků) je přímo na žetonu
+  drobným písmem; jen delší vyžaduje rozkliknutí (`panelOnly` v `topics.js`). Na to se vážou
+  `long` i dvojí klepnutí při okamžitém odkrytí.
+- **Zvuky** (`snd:…` v poli obrázku, `js/sound.js`, syntéza WebAudio bez nahrávek – melodie jen
+  volná díla): klepnutí na žeton zvuk přehraje (i opakovaně), na žetonu je 🔊 a pořadové číslo;
+  odpověď se odkrývá tlačítkem v panelu, ani při okamžitém odkrytí ne klepnutím.
+- **Editor otázek** (`js/editor.js`, obrazovky `editor` a `edtopic`): každá karta (téma) má
+  unikátní `id`; jde ji vypnout nebo upravit. Úpravy jsou v localStorage `kviz-edit`, ke hře je
+  skládá `merged()` z `topics.js` (neplatná úprava se ignoruje). Původní `otazky/cs.js` se nemění.
 - Odkrytá odpověď se ukazuje přímo v kolečku žetonu (✓/✗ jako odznak), celá v panelu po klepnutí.
 
 ## Jak pracovat (šetři kód i tokeny)
@@ -75,6 +84,8 @@ Kód jsou **ES moduly**; stejné soubory načítá prohlížeč i testy v Node. 
 - `js/online.js` – `Host` (drží stav, ověřuje, rozesílá `view`) a `Client`; bez DOM, přenos dostávají.
 - `js/net.js` – spojení přes PeerJS (`host(kód, onconn)`, `join(kód)`), převzato z Braindamage.
 - `js/store.js` – localStorage. `js/pwa.js` – instalace a nová verze (z Braindamage).
+- `js/topics.js` – kontrola témat `problems`, úpravy `merged`, `panelOnly`, `isSnd`.
+- `js/sound.js` – přehrávání zvuků otázek; `js/editor.js` – editor otázek.
 - `otazky/cs.js` – témata a otázky po úrovních 1–5, formát popsaný v hlavičce souboru. Pokrytí
   (každá obtížnost × okruh má témata) hlídá `tests/run.js`; nové téma má mít otázky ve více úrovních.
 - `sw.js`, `manifest.webmanifest`, `icons/` – PWA. Ikony: zdroj `icons/icon.svg`,

@@ -7,7 +7,11 @@
 // Položka: [štítek, odpověď, obrázek?, celé znění?]
 //   štítek – krátký text na žetonu (do 18 znaků), odpověď – true/false u 'ano', jedna z opt
 //   u 'volba', číslo u 'poradi' (všechny různé; místo se počítá jen mezi vylosovanými), jinak text,
-//   obrázek – emoji nebo cesta 'img/…' (zobrazí se v kruhu), celé znění – delší otázka v panelu.
+//   obrázek – emoji, cesta 'img/…' (zobrazí se v kruhu) nebo zvuk 'snd:…' (viz js/sound.js; na žetonu
+//   je pak 🔊 a pořadové číslo, klepnutí zvuk přehraje),
+//   celé znění – delší otázka; do FULL_ON_CARD znaků (data.js) je přímo na žetonu, delší jen v panelu.
+// Kalibrace úrovní: 1 = dítě, 2 = dospívající, 3 = běžný vzdělaný dospělý, 4 = zájemce o obor, 5 = znalec.
+// Každá úroveň má mít aspoň 4 otázky. Kontrolu formátu dělá problems() v js/topics.js (i v editoru).
 // Pokrytí okruhů a obtížností hlídá tests/run.js.
 export default [
   // ---------- zeměpis ----------
@@ -194,7 +198,7 @@ export default [
       ['čirůvka májovka', false], ['ryzec syrovinka', false], ['m. jízlivá', true, null, 'muchomůrka jízlivá']],
   } },
   { id: 'latina', cat: 'pri', t: 'Které zvíře má tento latinský název?', typ: 'text', q: {
-    1: [['Homo sapiens', 'člověk'], ['Felis catus', 'kočka'], ['Canis lupus', 'vlk']],
+    1: [['Homo sapiens', 'člověk'], ['Felis catus', 'kočka'], ['Canis lupus', 'vlk'], ['Canis familiaris', 'pes']],
     2: [['Ursus arctos', 'medvěd hnědý'], ['Vulpes vulpes', 'liška'], ['Lynx lynx', 'rys'], ['Apis mellifera', 'včela medonosná']],
     3: [['Castor fiber', 'bobr'], ['Ciconia ciconia', 'čáp bílý'], ['Sus scrofa', 'prase divoké'], ['E. europaeus', 'ježek', null, 'Erinaceus europaeus'], ['Sciurus vulgaris', 'veverka']],
     4: [['Lutra lutra', 'vydra'], ['Meles meles', 'jezevec'], ['Bufo bufo', 'ropucha obecná'], ['Cervus elaphus', 'jelen lesní'], ['Passer domesticus', 'vrabec domácí']],
@@ -202,7 +206,7 @@ export default [
       ['Mustela nivalis', 'lasice kolčava']],
   } },
   { id: 'plod', cat: 'pri', t: 'Jak se jmenuje plod?', typ: 'text', q: {
-    1: [['dub', 'žalud', '🌳'], ['líska', 'lískový oříšek'], ['smrk', 'šiška', '🌲']],
+    1: [['dub', 'žalud', '🌳'], ['líska', 'lískový oříšek'], ['smrk', 'šiška', '🌲'], ['jabloň', 'jablko', '🍎']],
     2: [['růže šípková', 'šípek', '🌹'], ['jeřáb', 'jeřabina'], ['jírovec', 'kaštan (jírovec)'], ['modřín', 'šiška']],
     3: [['buk', 'bukvice'], ['bez černý', 'bezinka'], ['kaštanovník', 'jedlý kaštan'], ['hloh', 'malvička (hložinka)']],
     4: [['jalovec', 'jalovčinka (galbulus)'], ['javor', 'dvounažka'], ['trnka', 'trnka (peckovice)'], ['tis', 'semeno v červeném míšku']],
@@ -216,9 +220,9 @@ export default [
     5: [['damán', 'Afrika'], ['tinama', 'Amerika'], ['numbat', 'Austrálie a Oceánie'], ['bongo', 'Afrika'], ['pekari', 'Amerika'], ['kakapo', 'Austrálie a Oceánie']],
   } },
   { id: 'hmotnost', cat: 'pri', t: 'Seřaď zvířata podle hmotnosti (1 = nejtěžší)', typ: 'poradi', sort: 'desc', unit: 'kg (přibližně, dospělý jedinec)', q: {
-    1: [['slon africký', 6000, '🐘'], ['myš', 0.02, '🐁'], ['člověk', 70, '🧍']],
+    1: [['slon africký', 6000, '🐘'], ['myš', 0.02, '🐁'], ['člověk', 70, '🧍'], ['kráva', 700, '🐄']],
     2: [['kůň', 500, '🐎'], ['lev', 190, '🦁'], ['kočka', 4.5, '🐈'], ['plejtvák obrovský', 150000, '🐋']],
-    3: [['hroch', 1500, '🦛'], ['vlk', 40, '🐺'], ['pštros', 110]],
+    3: [['hroch', 1500, '🦛'], ['vlk', 40, '🐺'], ['pštros', 110], ['medvěd hnědý', 300, '🐻']],
     4: [['kolibřík', 0.004], ['včela', 0.0001, '🐝'], ['ježek', 1, '🦔'], ['jelen lesní', 160]],
     5: [['mravenec', 0.000003, '🐜'], ['rys ostrovid', 20], ['výr velký', 2.8], ['kapr', 8, '🐟']],
   } },

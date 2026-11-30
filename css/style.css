@@ -144,6 +144,7 @@ h3 { margin: 8px 0 0; font-size: 1rem; color: var(--mut); }
 .it .c img { width: 100%; height: 100%; object-fit: cover; }
 .it .k { font-size: var(--f); font-weight: 600; line-height: 1.1; max-width: 100%; overflow-wrap: break-word; hyphens: auto;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; padding: 0 .6cqw; border-radius: 1cqw; }
+.it .k.long { font-size: calc(var(--f) * .8); font-weight: 500; -webkit-line-clamp: 4; line-height: 1.05; }
 .board.n8 { --w: 25cqw; --c: 14cqw; --f: 3.3cqw; }
 .board.n12 { --w: 20cqw; --c: 11.5cqw; --f: 2.8cqw; }
 /* vybraná otázka: prstenec a zvýrazněný popisek, bez zvětšení (popisek zůstane vidět) */
@@ -213,3 +214,27 @@ h3 { margin: 8px 0 0; font-size: 1rem; color: var(--mut); }
   background: #000c; color: #fff; padding: 10px 16px; border-radius: 999px; max-width: 90vw; z-index: 10;
 }
 
+
+/* ---------- editor otázek ---------- */
+.search { border: 1px solid var(--line); background: var(--bg2); border-radius: 10px; padding: 10px 12px; font-size: 1rem; }
+.edlist { display: flex; flex-direction: column; gap: 6px; }
+.edrow { display: flex; align-items: center; gap: 10px; background: var(--bg2); border-radius: 10px; padding: 6px 10px; }
+.edrow.off .edname { opacity: .5; }
+.edname { flex: 1; min-width: 0; border: 0; background: none; text-align: left; padding: 6px 0; cursor: pointer; display: flex; flex-direction: column; }
+.edname small { color: var(--mut); font-size: .8rem; }
+.sw { position: relative; width: 44px; height: 26px; flex: none; }
+.sw input { opacity: 0; width: 100%; height: 100%; margin: 0; position: absolute; cursor: pointer; z-index: 1; }
+.sw span { position: absolute; inset: 0; border-radius: 13px; background: var(--line); transition: background .15s; }
+.sw span::after { content: ""; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.sw input:checked + span { background: var(--ok); }
+.sw input:checked + span::after { transform: translateX(18px); }
+.edform { display: flex; flex-direction: column; gap: 10px; }
+.edform select, .edform input { border: 1px solid var(--line); background: var(--bg2); border-radius: 8px; padding: 8px 10px; font-size: .95rem; min-width: 0; }
+.items { display: flex; flex-direction: column; gap: 8px; }
+.item { background: var(--bg2); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.item .r1, .item .r3 { display: flex; gap: 6px; }
+.item .r1 input { flex: 1; }
+.item .r3 input { flex: 1; font-size: .85rem; }
+.item .r2 > * { width: 100%; }
+.item .del { width: 40px; border: 1px solid var(--line); background: var(--bg); border-radius: 8px; cursor: pointer; }
+.errs { margin: 0; padding-left: 20px; color: var(--bad); font-size: .9rem; }

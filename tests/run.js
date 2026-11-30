@@ -7,6 +7,8 @@ import { RULES, PROTO, CATS, DIFFS } from '../js/data.js';
 import { newGame, act, view, hidden, fits } from '../js/game.js';
 import { Host, Client } from '../js/online.js';
 import topics from '../otazky/cs.js';
+import { panelOnly, isSnd, problems, merged } from '../js/topics.js';
+import { score } from '../js/sound.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const only = process.argv[2];
@@ -64,6 +66,24 @@ test('otázky: formát, aspoň 12 položek, bez duplicit', () => {
 });
 
 // ---------- pravidla ----------
+test('otázky projdou kontrolou editoru, zvuky jdou přehrát, id jsou unikátní', () => {
+  for (const t of topics) eq(problems(t), [], t.id);
+  eq(new Set(topics.map((t) => t.id)).size, topics.length, 'unikátní id');
+  for (const t of topics) for (const x of Object.values(t.q).flat()) if (isSnd(x[2])) ok(score(x[2]).length > 0, x[2]);
+});
+
+test('editor: zakázání, úprava, neplatná úprava se ignoruje', () => {
+  const [a, b, c] = topics;
+  const ed = JSON.parse(JSON.stringify(b)); ed.t = 'Upravená karta';
+  const bad = JSON.parse(JSON.stringify(c)); bad.q = { 1: [['x', 'y']] };
+  const m = merged(topics, { [a.id]: { off: true }, [b.id]: { t: ed }, [c.id]: { t: bad } });
+  ok(!m.some((t) => t.id === a.id), 'zakázaná vypadne');
+  eq(m.find((t) => t.id === b.id).t, 'Upravená karta');
+  eq(m.find((t) => t.id === c.id), c, 'neplatná úprava → původní');
+  eq(m.length, topics.length - 1);
+  ok(problems(bad).length > 0, 'kontrola najde chybu');
+});
+
 test('pokrytí: každá obtížnost má témata z každého okruhu', () => {
   for (const diff of Object.keys(DIFFS).map(Number)) {
     for (const count of RULES.counts) {
@@ -122,15 +142,19 @@ test('okamžité odkrytí: klepnutí odkryje, otázku s celým zněním až druh
   act(g, { type: 'pick', p: 0, i: 0 });
   eq(g.r.phase, 'check'); ok('a' in view(g).r.q[0] && 'v' in view(g).r.q[0], 'pořadí je vidět');
   act(g, { type: 'judge', p: 0, ok: true }); eq(g.r.pts, [1, 0]);
-  g = game(2, { topics: topics.filter((t) => t.id === 'roky'), instant: true });
-  const f = g.r.q.findIndex((q) => q.full), nf = g.r.q.findIndex((q) => !q.full);
+  const longT = topics.filter((t) => Object.values(t.q).flat().filter((x) => panelOnly(x[3])).length >= 4).slice(0, 1);
+  ok(longT.length, 'existuje téma s dlouhým zněním');
+  let f = -1;
+  for (let s = 1; f < 0; s++) { g = game(2, { topics: longT, instant: true, rand: rng(s) }); f = g.r.q.findIndex((q) => panelOnly(q.full)); }
+  const nf = g.r.q.findIndex((q) => !panelOnly(q.full));
   act(g, { type: 'pick', p: 0, i: f });
   eq(g.r.phase, 'answer', 'celé znění: jen výběr'); ok(!('a' in view(g).r.q[f]), 'odpověď ještě skrytá');
   act(g, { type: 'pick', p: 0, i: f });
   eq(g.r.phase, 'check', 'druhé klepnutí odkryje');
   if (nf >= 0) {
-    g = game(2, { topics: topics.filter((t) => t.id === 'roky'), instant: true });
-    act(g, { type: 'pick', p: 0, i: f }); eq(act(g, { type: 'reveal', p: 0 }), null); eq(g.r.phase, 'check', 'tlačítko Odkrýt');
+    const s2 = JSON.parse(JSON.stringify(g));
+    s2.r.phase = 'pick'; s2.r.sel = null; s2.r.st = s2.r.st.map(() => null); s2.r.turn = 0;
+    act(s2, { type: 'pick', p: 0, i: f }); eq(act(s2, { type: 'reveal', p: 0 }), null); eq(s2.r.phase, 'check', 'tlačítko Odkrýt');
   }
   g = game(2, { topics: T('volba') });
   act(g, { type: 'pick', p: 0, i: 0 }); eq(act(g, { type: 'reveal', p: 0 }), 'phase', 'bez okamžitého odkrytí se volba neodkrývá');
@@ -142,10 +166,11 @@ test('bez otázek s delším zněním: žádná položka s full, témata stále 
     ok(n >= 15, `obtížnost ${diff}: jen ${n} témat`);
     for (let s = 1; s <= 60; s++) {
       const g = game(1, { diff, long: false, rand: rng(s) });
-      ok(g.r.q.every((q) => !q.full), `${g.r.id}: otázka s celým zněním`);
+      ok(g.r.q.every((q) => !panelOnly(q.full)), `${g.r.id}: otázka s celým zněním jen v panelu`);
     }
   }
-  ok(!fits(topics.find((t) => t.id === 'pravda'), { count: 8, long: false }), 'téma jen s dlouhými otázkami se nehraje');
+  const longOnly = { id: 'x', cat: 'zem', t: 'x', typ: 'text', q: { 2: Array.from({ length: 12 }, (_, i) => ['k' + i, 'a', null, 'x'.repeat(60)]) } };
+  ok(!fits(longOnly, { count: 8, long: false }) && fits(longOnly, { count: 8, long: true }), 'téma jen s dlouhými otázkami se nehraje');
 });
 
 test('starší uložená hra bez obtížnosti a okruhů pokračuje', () => {
