@@ -11,11 +11,15 @@ a `index.html` (`<title>`, `apple-mobile-web-app-title`).
 
 ## Pravidla
 
-- **Typy otázek:** `ano` (ano/ne – hráč klepne Ano/Ne, hra vyhodnotí sama) a `text` (odpověď
-  na otázku – hráč odpoví, odkryje žeton a potvrdí Správně/Špatně). Otázka může mít obrázek,
+- **Typy otázek:** `ano` (odkrývají se jen položky, které platí; odkrytí „ne“ = chyba;
+  kolo i tak končí až odkrytím všech žetonů nebo když všichni vzdají či vypadnou), `volba` (jedna ze 2–3 možností tématu `opt`), `poradi`
+  (místo položky 1..N mezi vylosovanými otázkami podle hodnoty, směr `sort`; místa už odkrytých
+  položek nejdou zvolit) – u těchto tří hra vyhodnotí odpověď sama. `text` (odpověď na otázku –
+  hráč odpoví, odkryje žeton a potvrdí Správně/Špatně). Otázka může mít obrázek,
   vždy v kulatém žetonu (emoji nebo soubor `img/…`).
 - Hráči se v kole střídají. Na tahu: vybrat zakrytou otázku a odpovědět, nebo **vzdát kolo**
   (body z kola si ponechá, v kole už nehraje; jde i po výběru otázky, ne po odkrytí odpovědi).
+  Vybranou otázku jde před odpovědí volně přepnout klepnutím na jinou (tlačítko Zpět není).
 - Správně = +1 bod do kola, hraje další hráč. Špatně = konec kola pro hráče a 0 bodů za kolo.
 - Kolo končí, když jsou odkryté všechny otázky nebo nikdo nehraje; pak se odkryje zbytek
   a body z kola se připíšou. Další kolo začíná další hráč v pořadí.
@@ -52,7 +56,7 @@ Kód jsou **ES moduly**; stejné soubory načítá prohlížeč i testy v Node. 
 - `js/data.js` – `APP_NAME`, `PROTO`, `RULES`.
 - `js/game.js` – pravidla bez DOM: `newGame`, `newRound`, `act(g, akce, ctx)` (vrací `null`
   nebo důvod odmítnutí), `view(g)` (bez odpovědí zakrytých otázek). Stav je čistý objekt.
-  Akce: `pick {i}`, `back`, `yesno {v}`, `reveal`, `judge {ok}`, `pass`, `next`; vždy s `p`
+  Akce: `pick {i}` (i v `answer` – výběr jde přepnout), `choose {v}` (volba i pořadí), `reveal`, `judge {ok}`, `pass`, `next`; vždy s `p`
   = hráč, kromě `next`.
 - `js/board.js` – herní obrazovka: `draw(view, ctl)` vykreslí desku (otázky po elipse kolem tématu),
   body pod deskou a panel s akcemi. Kdo smí hrát, určuje `ctl.me` (`'all'` = jedno zařízení).

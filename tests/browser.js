@@ -38,12 +38,13 @@ async function turn(p, pOk) {
   const good = Math.random() < pOk;
   if (await p.$('text=/^Vzdát kolo/') && Math.random() < 0.1) return p.click('text=/^Vzdát kolo/');
   await p.click('.it.pickable >> nth=0');
-  if (await p.$('text=Odkrýt odpověď')) {
-    await p.click('text=Odkrýt odpověď');
-    return p.click(good ? 'text=Správně' : 'text=Špatně');
+  if (await p.$('#panel >> text=/^Odkrýt/')) {
+    await p.click('#panel >> text=/^Odkrýt/');
+    if (await p.$('#panel button:text-is("Správně")')) await p.click(good ? '#panel button:text-is("Správně")' : '#panel button:text-is("Špatně")');
+    return;
   }
-  // ano/ne: správnou odpověď test nezná – zkusí Ano
-  return p.click('.btns >> text=Ano');
+  // ano/ne, volba, pořadí: správnou odpověď test nezná – zkusí první povolené tlačítko
+  return p.click('#panel .btns:not(:last-child) .btn.pri:not([disabled]) >> nth=0');
 }
 
 const browser = await chromium.launch();

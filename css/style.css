@@ -177,6 +177,11 @@ h3 { margin: 8px 0 0; font-size: 1rem; color: var(--mut); }
 .card .aa { font-size: 1.3rem; font-weight: 800; color: var(--pri); margin-top: 4px; }
 .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .btns.one { grid-template-columns: 1fr; }
+.btns.n3 { grid-template-columns: 1fr 1fr 1fr; }
+.btns.nums { grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.btns.nums .btn { min-height: 46px; padding: 0; }
+.btns.n3 .btn { padding: 8px 4px; font-size: 1rem; }
+.panel .tt { color: var(--mut); font-size: .88rem; }
 .btns .btn { min-height: 52px; font-size: 1.08rem; font-weight: 600; }
 .sum { margin: 0; padding: 0; list-style: none; background: var(--bg2); border-radius: var(--r); }
 .sum li { display: flex; gap: 8px; padding: 8px 14px; align-items: baseline; }

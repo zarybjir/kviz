@@ -12,7 +12,11 @@ const pos = (i, n) => {
   return [50 + 37 * Math.cos(a), 48 + 38 * Math.sin(a)];
 };
 const yn = (b) => (b ? 'ano' : 'ne');
-const ansText = (r, q) => (r.typ === 'ano' ? yn(q.a) : q.a);
+const num = (x) => x.toLocaleString('cs-CZ');
+const ansText = (r, q) => (r.typ === 'ano' ? yn(q.a) : r.typ === 'poradi' ? `${q.a}.` : q.a);
+const ansFull = (r, q) => (r.typ === 'poradi' ? `${q.a}. místo · ${num(q.v)}${r.unit ? ' ' + r.unit : ''}` : ansText(r, q));
+const guess = (r, x) => (r.typ === 'ano' ? yn(x) : r.typ === 'poradi' ? `${x}.` : x);
+const HINT = { ano: 'odkrývá se jen „ano“', text: 'odpověď', poradi: 'pořadí' };
 const isPic = (img) => img && img.startsWith('img/');
 
 function pic(img, cls) {
@@ -36,18 +40,18 @@ export function draw(v, ctl) {
   // ---------- deska ----------
   const b = $('board');
   b.className = `board n${n}`;
-  b.replaceChildren(el('div', { class: 'topic' }, r.t, el('small', {}, r.typ === 'ano' ? 'ano / ne' : 'odpověz')));
+  b.replaceChildren(el('div', { class: 'topic' }, r.t, el('small', {}, r.typ === 'volba' ? r.opt.join(' / ') : HINT[r.typ])));
   r.q.forEach((q, i) => {
     const st = r.st[i];
     const [x, y] = pos(i, n);
-    const pickable = mine && r.phase === 'pick' && st === null;
+    const pickable = mine && (r.phase === 'pick' || r.phase === 'answer') && st === null && r.sel !== i;
     const c = el('span', { class: 'c' + (q.img ? ' pic' : '') });
     if (q.img) c.append(isPic(q.img) ? el('img', { src: './' + q.img, alt: '' }) : q.img);
     if (st) c.append(el('span', { class: 'mk' }, st === 'ok' ? '✓' : st === 'bad' ? '✗' : ''));
     const it = el('button', {
       class: `it ${st || ''}${r.sel === i ? ' sel' : ''}${pickable ? ' pickable' : ''}${fresh === i ? ' fresh' : ''}`,
       style: `left:${x}%;top:${y}%`,
-      disabled: !(pickable || st),
+      disabled: !(pickable || st || r.sel === i),
       'aria-label': q.full || q.k,
     }, c, el('span', { class: 'k' }, q.k), st && 'a' in q ? el('span', { class: 'a' }, ansText(r, q)) : null);
     it.onclick = () => {
@@ -72,8 +76,8 @@ export function draw(v, ctl) {
     const q = r.q[i];
     return el('div', { class: 'card' }, q.img ? pic(q.img, 'pic') : null,
       el('div', { class: 'tx' }, el('div', { class: 'tt' }, r.t), el('div', { class: 'qq' }, q.full || q.k),
-        showA && 'a' in q ? el('div', { class: 'aa' }, ansText(r, q)) : null,
-        showA && r.typ === 'ano' && r.yes[i] !== null ? el('div', { class: 'tt' }, `Odpověď hráče: ${yn(r.yes[i])}`) : null));
+        showA && 'a' in q ? el('div', { class: 'aa' }, ansFull(r, q)) : null,
+        showA && r.typ !== 'text' && r.yes[i] !== null ? el('div', { class: 'tt' }, `Odpověď hráče: ${guess(r, r.yes[i])}`) : null));
   };
   const btns = (...bs) => el('div', { class: 'btns' + (bs.length === 1 ? ' one' : '') }, ...bs);
   const btn = (txt, cls, fn) => { const x = el('button', { class: 'btn ' + cls }, txt); x.onclick = fn; return x; };
@@ -111,12 +115,26 @@ export function draw(v, ctl) {
     out.push(card(r.sel, false));
     if (!mine) out.push(el('div', { class: 'status' }, el('b', {}, who), ' odpovídá…'));
     else if (r.typ === 'ano') {
-      out.push(btns(btn('Ano', 'pri', () => ctl.act({ type: 'yesno', v: true })), btn('Ne', 'pri', () => ctl.act({ type: 'yesno', v: false }))));
-      out.push(btns(btn('Zpět', 'ghost', () => ctl.act({ type: 'back' })), pass()));
+      out.push(el('div', { class: 'tt' }, 'Platí to? Pod žetonem „ne“ = konec kola s 0 body.'));
+      out.push(btns(btn('Odkrýt žeton', 'pri', () => ctl.act({ type: 'reveal' }))));
+      out.push(btns(pass()));
+    } else if (r.typ === 'volba') {
+      out.push(el('div', { class: `btns n${r.opt.length}` }, ...r.opt.map((o) => btn(o, 'pri', () => ctl.act({ type: 'choose', v: o })))));
+      out.push(btns(pass()));
+    } else if (r.typ === 'poradi') {
+      // místa už odkrytých položek nejdou zvolit
+      const used = new Set(r.q.filter((x, j) => r.st[j]).map((x) => x.a));
+      out.push(el('div', { class: 'tt' }, `Místo mezi ${n} položkami na desce:`));
+      out.push(el('div', { class: 'btns nums' }, ...r.q.map((x, j) => {
+        const b2 = btn(String(j + 1), 'pri', () => ctl.act({ type: 'choose', v: j + 1 }));
+        b2.disabled = used.has(j + 1);
+        return b2;
+      })));
+      out.push(btns(pass()));
     } else {
       out.push(el('div', { class: 'status' }, el('b', {}, who), ': nejdřív odpovědět, pak odkrýt žeton.'));
       out.push(btns(btn('Odkrýt odpověď', 'pri', () => ctl.act({ type: 'reveal' }))));
-      out.push(btns(btn('Zpět', 'ghost', () => ctl.act({ type: 'back' })), pass()));
+      out.push(btns(pass()));
     }
   } else if (r.phase === 'check') {
     out.push(card(r.sel, true));

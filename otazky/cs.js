@@ -1,7 +1,10 @@
 // ---------- otázky (česky) ----------
-// Téma: { id, t: text tématu, typ: 'ano' (ano/ne) | 'text' (odpověď na otázku), q: [položky] }
+// Téma: { id, t: text tématu, typ, q: [položky], … }
+//   typ 'ano' – ano/ne; 'text' – odpověď na otázku; 'volba' – jedna z možností opt: [2–3 texty];
+//   'poradi' – seřadit podle hodnoty, sort: 'desc' (1 = největší) | 'asc' (1 = nejmenší), unit: jednotka.
 // Položka: [štítek, odpověď, obrázek?, celé znění?]
-//   štítek – krátký text na žetonu (do ~12 znaků), odpověď – true/false u 'ano', jinak text,
+//   štítek – krátký text na žetonu (do ~12 znaků), odpověď – true/false u 'ano', jedna z opt
+//   u 'volba', číslo u 'poradi' (všechny různé; místo se počítá jen mezi vylosovanými), jinak text,
 //   obrázek – emoji nebo cesta 'img/…' (zobrazí se v kruhu), celé znění – delší otázka v panelu.
 // Každé téma má aspoň 12 položek (hlídá tests/run.js).
 export default [
@@ -188,5 +191,73 @@ export default [
     ['všude dobře', 'doma nejlépe', '🏠', 'Všude dobře…'], ['darovanému koni', 'na zuby nehleď', '🐎', 'Darovanému koni…'],
     ['psa bít', 'hůl si vždycky najde', '🐕', 'Kdo chce psa bít…'], ['kdo lže', 'ten krade', null, 'Kdo lže…'],
     ['hrubý pytel', 'hrubá záplata', null, 'Na hrubý pytel…'], ['v mládí', 've stáří jako když najdeš', null, 'Co se v mládí naučíš…'],
+  ] },
+
+  // ---------- výběr z možností ----------
+  { id: 'trida', t: 'Savec, pták, nebo plaz?', typ: 'volba', opt: ['savec', 'pták', 'plaz'], q: [
+    ['delfín', 'savec', '🐬'], ['netopýr', 'savec', '🦇'], ['tučňák', 'pták', '🐧'], ['pštros', 'pták'], ['krokodýl', 'plaz', '🐊'],
+    ['želva', 'plaz', '🐢'], ['ještěrka', 'plaz', '🦎'], ['ptakopysk', 'savec'], ['kivi', 'pták'], ['chameleon', 'plaz'],
+    ['kosatka', 'savec'], ['kolibřík', 'pták'], ['varan', 'plaz'], ['tuleň', 'savec', '🦭'], ['sova', 'pták', '🦉'],
+  ] },
+  { id: 'kontinent', t: 'Evropa, Asie, nebo Afrika?', typ: 'volba', opt: ['Evropa', 'Asie', 'Afrika'], q: [
+    ['Mongolsko', 'Asie'], ['Etiopie', 'Afrika'], ['Lotyšsko', 'Evropa'], ['Nepál', 'Asie'], ['Mali', 'Afrika'],
+    ['Portugalsko', 'Evropa'], ['Laos', 'Asie'], ['Ghana', 'Afrika'], ['Slovinsko', 'Evropa'], ['Bhútán', 'Asie'],
+    ['Madagaskar', 'Afrika'], ['Estonsko', 'Evropa'], ['Kambodža', 'Asie'], ['Senegal', 'Afrika'], ['Irsko', 'Evropa'],
+  ] },
+  { id: 'skladatel3', t: 'Smetana, Dvořák, nebo Janáček?', typ: 'volba', opt: ['Smetana', 'Dvořák', 'Janáček'], q: [
+    ['Má vlast', 'Smetana'], ['Prodaná nevěsta', 'Smetana'], ['Libuše', 'Smetana'], ['Dalibor', 'Smetana'], ['Hubička', 'Smetana'],
+    ['Z mého života', 'Smetana', null, 'Smyčcový kvartet „Z mého života“'], ['Rusalka', 'Dvořák'],
+    ['Novosvětská', 'Dvořák', null, 'Symfonie č. 9 „Z Nového světa“'], ['Slovanské tance', 'Dvořák'], ['Humoresky', 'Dvořák'],
+    ['Jakobín', 'Dvořák'], ['Pastorkyňa', 'Janáček', null, 'Její pastorkyňa'], ['Liška Bystrouška', 'Janáček', null, 'Příhody lišky Bystroušky'],
+    ['Sinfonietta', 'Janáček'], ['Káťa Kabanová', 'Janáček'], ['Glagolská mše', 'Janáček'],
+  ] },
+  { id: 'cechy-morava', t: 'Čechy, nebo Morava?', typ: 'volba', opt: ['Čechy', 'Morava'], q: [
+    ['Karlštejn', 'Čechy'], ['Lednice', 'Morava'], ['Kutná Hora', 'Čechy'], ['Telč', 'Morava'], ['Kroměříž', 'Morava'],
+    ['Litomyšl', 'Čechy'], ['Třeboň', 'Čechy'], ['Mikulov', 'Morava'], ['Olomouc', 'Morava'], ['Plzeň', 'Čechy'],
+    ['Liberec', 'Čechy'], ['Znojmo', 'Morava'], ['Hradec Králové', 'Čechy'], ['Zlín', 'Morava'], ['Tábor', 'Čechy'], ['Šumperk', 'Morava'],
+  ] },
+  { id: 'ovoce', t: 'Ovoce, nebo zelenina?', typ: 'volba', opt: ['ovoce', 'zelenina'], q: [
+    ['jablko', 'ovoce', '🍎'], ['hruška', 'ovoce', '🍐'], ['švestka', 'ovoce'], ['třešně', 'ovoce', '🍒'], ['meruňka', 'ovoce'],
+    ['ananas', 'ovoce', '🍍'], ['kiwi', 'ovoce', '🥝'], ['mrkev', 'zelenina', '🥕'], ['brokolice', 'zelenina', '🥦'], ['květák', 'zelenina'],
+    ['celer', 'zelenina'], ['pórek', 'zelenina'], ['ředkvička', 'zelenina'], ['špenát', 'zelenina'], ['kedluben', 'zelenina'],
+  ] },
+  // ---------- pořadí ----------
+  { id: 'obyvatel', t: 'Seřaď státy podle počtu obyvatel (1 = nejvíc)', typ: 'poradi', sort: 'desc', unit: 'mil. obyvatel', q: [
+    ['Indie', 1430, '🇮🇳'], ['Čína', 1410, '🇨🇳'], ['USA', 335, '🇺🇸'], ['Indonésie', 277, '🇮🇩'], ['Brazílie', 216, '🇧🇷'],
+    ['Rusko', 144, '🇷🇺'], ['Japonsko', 124, '🇯🇵'], ['Německo', 84, '🇩🇪'], ['Francie', 68, '🇫🇷'], ['Itálie', 59, '🇮🇹'],
+    ['Polsko', 37, '🇵🇱'], ['Česko', 10.9, '🇨🇿'], ['Rakousko', 9.1, '🇦🇹'], ['Slovensko', 5.4, '🇸🇰'], ['Island', 0.39, '🇮🇸'],
+  ] },
+  { id: 'rozloha', t: 'Seřaď státy podle rozlohy (1 = největší)', typ: 'poradi', sort: 'desc', unit: 'tis. km²', q: [
+    ['Rusko', 17098, '🇷🇺'], ['Kanada', 9985, '🇨🇦'], ['Brazílie', 8516, '🇧🇷'], ['Austrálie', 7692, '🇦🇺'], ['Indie', 3287, '🇮🇳'],
+    ['Argentina', 2780, '🇦🇷'], ['Alžírsko', 2382, '🇩🇿'], ['Mexiko', 1964, '🇲🇽'], ['Francie', 551, '🇫🇷'], ['Španělsko', 506, '🇪🇸'],
+    ['Německo', 357, '🇩🇪'], ['Polsko', 313, '🇵🇱'], ['Rakousko', 84, '🇦🇹'], ['Česko', 79, '🇨🇿'], ['Slovensko', 49, '🇸🇰'],
+    ['Lucembursko', 2.6, '🇱🇺'],
+  ] },
+  { id: 'vyska', t: 'Seřaď hory podle výšky (1 = nejvyšší)', typ: 'poradi', sort: 'desc', unit: 'm n. m.', q: [
+    ['Mount Everest', 8849], ['K2', 8611], ['Aconcagua', 6961], ['Denali', 6190], ['Kilimandžáro', 5895], ['Elbrus', 5642],
+    ['Mont Blanc', 4806], ['Matterhorn', 4478], ['Grossglockner', 3798], ['Fudži', 3776], ['Zugspitze', 2962],
+    ['Gerlachovský štít', 2655], ['Rysy', 2499], ['Sněžka', 1603], ['Praděd', 1491], ['Říp', 456],
+  ] },
+  { id: 'chronologie', t: 'Seřaď události podle roku (1 = nejdříve)', typ: 'poradi', sort: 'asc', unit: '', q: [
+    ['univerzita', 1348, '🎓', 'Založení Karlovy univerzity'], ['Hus', 1415, '🔥', 'Upálení Jana Husa'], ['Lipany', 1434, null, 'Bitva u Lipan'],
+    ['Kolumbus', 1492, '⛵', 'Kolumbus doplul do Ameriky'], ['Bílá hora', 1620, null, 'Bitva na Bílé hoře'],
+    ['revoluce', 1789, null, 'Velká francouzská revoluce'], ['Slavkov', 1805, null, 'Bitva u Slavkova'], ['Titanic', 1912, '🚢', 'Potopení Titaniku'],
+    ['vznik ČSR', 1918, null, 'Vznik Československa'], ['Mnichov', 1938, null, 'Mnichovská dohoda'],
+    ['okupace', 1968, null, 'Vpád vojsk Varšavské smlouvy do Československa'], ['Měsíc', 1969, '🌕', 'První přistání člověka na Měsíci'],
+    ['samet', 1989, null, 'Sametová revoluce'], ['vznik ČR', 1993, null, 'Vznik samostatné České republiky'], ['vstup do EU', 2004, '🇪🇺', 'Vstup Česka do EU'],
+  ] },
+  { id: 'hmotnost', t: 'Seřaď zvířata podle hmotnosti (1 = nejtěžší)', typ: 'poradi', sort: 'desc', unit: 'kg (přibližně)', q: [
+    ['plejtvák obrovský', 150000, '🐋'], ['slon africký', 6000, '🐘'], ['hroch', 1500, '🦛'], ['kráva', 700, '🐄'], ['kůň', 500, '🐎'],
+    ['lev', 190, '🦁'], ['pštros', 110], ['člověk', 70, '🧍'], ['vlk', 40, '🐺'], ['kočka', 4.5, '🐈'], ['slepice', 2.5, '🐔'],
+    ['myš', 0.02, '🐁'], ['kolibřík', 0.004], ['včela', 0.0001, '🐝'],
+  ] },
+  { id: 'prumer', t: 'Seřaď tělesa podle průměru (1 = největší)', typ: 'poradi', sort: 'desc', unit: 'km', q: [
+    ['Slunce', 1392700, '☀️'], ['Jupiter', 139820], ['Saturn', 116460, '🪐'], ['Uran', 50724], ['Neptun', 49244], ['Země', 12742, '🌍'],
+    ['Venuše', 12104], ['Mars', 6779], ['Ganymed', 5268, null, 'Ganymed (měsíc Jupiteru)'], ['Titan', 5150, null, 'Titan (měsíc Saturnu)'],
+    ['Merkur', 4879], ['Měsíc', 3475, '🌙'], ['Pluto', 2377],
+  ] },
+  { id: 'mesta-cr', t: 'Seřaď města podle počtu obyvatel (1 = nejvíc)', typ: 'poradi', sort: 'desc', unit: 'tis. obyvatel (přibližně)', q: [
+    ['Praha', 1380], ['Brno', 400], ['Ostrava', 285], ['Plzeň', 185], ['Liberec', 104], ['České Budějovice', 97], ['Zlín', 74],
+    ['Kladno', 69], ['Jihlava', 51], ['Karlovy Vary', 46], ['Tábor', 34], ['Písek', 30], ['Český Krumlov', 13], ['Telč', 5],
   ] },
 ];

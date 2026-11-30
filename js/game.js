@@ -9,7 +9,9 @@ import { shuffle, clone } from './util.js';
 
 // stav žetonu: null = zakrytý, 'ok' / 'bad' = odkrytý při hře, 'end' = odkrytý po konci kola
 // out[p]: null = hraje, 'pass' = vzdal, 'bad' = odpověděl špatně
-// phase: 'pick' (výběr otázky) → 'answer' (otázka vybraná) → u typu 'text' 'check'
+// typy: 'ano' (odkrývají se jen položky s odpovědí ano; odkrytí „ne“ = chyba), 'volba' (jedna z r.opt), 'poradi' (místo 1..count podle hodnoty v, r.sort),
+// 'text' (odpověď potvrdí hráč). U 'ano', 'volba' a 'poradi' hra vyhodnotí odpověď sama.
+// phase: 'pick' (výběr otázky) → 'answer' (otázka vybraná, jde přepnout na jinou) → u typu 'text' 'check'
 //        (odpověď odkrytá, čeká se na potvrzení) → zpět 'pick'; po kole 'end'
 
 export function newGame({ names, target, count, topics, used = [], rand }) {
@@ -29,12 +31,17 @@ export function newRound(g, topics, rand) {
   g.used.push(t.id);
   const n = g.players.length;
   g.r = {
-    id: t.id, t: t.t, typ: t.typ,
+    id: t.id, t: t.t, typ: t.typ, opt: t.opt || null, sort: t.sort || null, unit: t.unit || null,
     q: shuffle(t.q.slice(), rand).slice(0, g.count).map(([k, a, img, full]) => ({ k, a, img: img || null, full: full || null })),
     st: Array(g.count).fill(null), by: Array(g.count).fill(null), yes: Array(g.count).fill(null),
     pts: Array(n).fill(0), out: Array(n).fill(null),
     turn: g.roundNo % n, sel: null, phase: 'pick', last: null, gain: null,
   };
+  if (t.typ === 'poradi') {
+    // odpověď = místo mezi vylosovanými položkami, hodnota zůstane ve v
+    const r = g.r, ord = r.q.map((q) => q.a).sort((x, y) => (t.sort === 'asc' ? x - y : y - x));
+    r.q.forEach((q) => { q.v = q.a; q.a = ord.indexOf(q.v) + 1; });
+  }
   g.roundNo++;
 }
 
@@ -51,22 +58,22 @@ export function act(g, a, ctx) {
   if (a.p !== r.turn) return 'turn';
   switch (a.type) {
     case 'pick':
-      if (r.phase !== 'pick') return 'phase';
+      if (r.phase !== 'pick' && r.phase !== 'answer') return 'phase'; // výběr jde volně přepínat
       if (!Number.isInteger(a.i) || r.st[a.i] !== null || a.i >= r.q.length) return 'bad';
       r.sel = a.i; r.phase = 'answer'; r.last = null;
       return null;
-    case 'back':
+    case 'choose': {
       if (r.phase !== 'answer') return 'phase';
-      r.sel = null; r.phase = 'pick';
-      return null;
-    case 'yesno':
-      if (r.phase !== 'answer' || r.typ !== 'ano' || typeof a.v !== 'boolean') return 'phase';
+      const okV = r.typ === 'volba' ? r.opt.includes(a.v) : r.typ === 'poradi' ? Number.isInteger(a.v) && a.v >= 1 && a.v <= r.q.length : false;
+      if (!okV) return 'phase';
       r.yes[r.sel] = a.v;
       resolve(g, a.v === r.q[r.sel].a);
       return null;
+    }
     case 'reveal':
-      if (r.phase !== 'answer' || r.typ !== 'text') return 'phase';
-      r.phase = 'check';
+      if (r.phase !== 'answer' || (r.typ !== 'text' && r.typ !== 'ano')) return 'phase';
+      if (r.typ === 'ano') resolve(g, r.q[r.sel].a === true); // odkrývá se jen „ano“
+      else r.phase = 'check';
       return null;
     case 'judge':
       if (r.phase !== 'check' || typeof a.ok !== 'boolean') return 'phase';
@@ -120,7 +127,7 @@ export function view(g) {
   const v = clone(g);
   delete v.used;
   v.r.q.forEach((q, i) => {
-    if (v.r.st[i] === null && !(v.r.phase === 'check' && v.r.sel === i)) delete q.a;
+    if (v.r.st[i] === null && !(v.r.phase === 'check' && v.r.sel === i)) { delete q.a; delete q.v; }
   });
   return v;
 }
