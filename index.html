@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14233a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dokola">
+<title>Dokola</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+
+<!-- ---------- menu ---------- -->
+<section id="menu" class="scr on">
+  <div class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><b>?</b></div>
+  <h1 id="title">Dokola</h1>
+  <p class="sub">Kvíz pro více hráčů. Jedno téma, otázky dokola.</p>
+  <div id="update" class="bar" hidden>
+    <span>K dispozici je nová verze.</span>
+    <button class="btn sm" id="updateBtn">Načíst</button>
+  </div>
+  <div class="col">
+    <button class="btn big" id="resume" hidden>Pokračovat ve hře</button>
+    <button class="btn big pri" id="goLocal">Hra na jednom zařízení</button>
+    <button class="btn big" id="goHost">Založit online hru</button>
+    <button class="btn big" id="goJoin">Připojit se k online hře</button>
+    <div class="row2">
+      <button class="btn" id="goRules">Pravidla</button>
+      <button class="btn" id="goSettings">Nastavení</button>
+    </div>
+    <button class="btn ghost" id="install" hidden>Nainstalovat aplikaci</button>
+    <p class="hint" id="iosHint" hidden>Instalace v iPhonu: Sdílet → Přidat na plochu.</p>
+  </div>
+</section>
+
+<!-- ---------- hra na jednom zařízení: hráči ---------- -->
+<section id="local" class="scr">
+  <header class="top"><button class="icon" data-back aria-label="Zpět">←</button><h2>Hráči</h2></header>
+  <ol id="names" class="names"></ol>
+  <button class="btn" id="addName">+ Přidat hráče</button>
+  <div class="opts" id="localOpts"></div>
+  <button class="btn big pri" id="localStart">Začít</button>
+</section>
+
+<!-- ---------- online: založení ---------- -->
+<section id="host" class="scr">
+  <header class="top"><button class="icon" data-back aria-label="Zpět">←</button><h2>Online hra</h2></header>
+  <div id="hostForm">
+    <label class="fld">Jméno<input id="hostName" maxlength="16" autocomplete="nickname"></label>
+    <button class="btn big pri" id="hostGo">Založit hru</button>
+  </div>
+  <div id="hostLobby" hidden>
+    <p class="hint">Kód hry pro ostatní:</p>
+    <div class="code" id="hostCode">-----</div>
+    <button class="btn" id="share">Sdílet odkaz</button>
+    <h3>Hráči</h3>
+    <ol id="hostPlayers" class="names ro"></ol>
+    <div class="opts" id="hostOpts"></div>
+    <button class="btn big pri" id="hostStart" disabled>Začít</button>
+  </div>
+  <p class="msg" id="hostMsg"></p>
+</section>
+
+<!-- ---------- online: připojení ---------- -->
+<section id="join" class="scr">
+  <header class="top"><button class="icon" data-back aria-label="Zpět">←</button><h2>Připojit se</h2></header>
+  <div id="joinForm">
+    <label class="fld">Jméno<input id="joinName" maxlength="16" autocomplete="nickname"></label>
+    <label class="fld">Kód hry<input id="joinCode" maxlength="5" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
+    <button class="btn big pri" id="joinGo">Připojit</button>
+  </div>
+  <div id="joinLobby" hidden>
+    <p class="hint">Čeká se na začátek hry.</p>
+    <ol id="joinPlayers" class="names ro"></ol>
+    <p class="hint" id="joinOpts"></p>
+  </div>
+  <p class="msg" id="joinMsg"></p>
+</section>
+
+<!-- ---------- hra ---------- -->
+<section id="game" class="scr">
+  <header class="gtop">
+    <button class="icon" id="quit" aria-label="Menu">✕</button>
+    <span id="roundNo"></span>
+    <span id="goal"></span>
+  </header>
+  <div id="board" class="board"></div>
+  <div id="scores" class="scores"></div>
+  <div id="panel" class="panel"></div>
+</section>
+
+<!-- ---------- pravidla ---------- -->
+<section id="rules" class="scr">
+  <header class="top"><button class="icon" data-back aria-label="Zpět">←</button><h2>Pravidla</h2></header>
+  <div class="text">
+    <p>Každé kolo má jedno téma uprostřed a kolem něj 8, 10 nebo 12 otázek. Odpovědi jsou zakryté žetony.</p>
+    <p>Hráči se střídají. Kdo je na tahu, vybere jednu zakrytou otázku a odpoví:</p>
+    <ul>
+      <li><b>Ano/ne</b> – klepne na Ano nebo Ne, hra odpověď vyhodnotí sama.</li>
+      <li><b>Odpověď na otázku</b> – odpoví nahlas, odkryje žeton a potvrdí, jestli odpověděl(a) správně.</li>
+    </ul>
+    <p>Správná odpověď = 1 bod do kola a hraje další hráč. Špatná odpověď = konec kola pro hráče a za celé kolo 0 bodů.</p>
+    <p>Kdo neví, může kolo <b>vzdát</b> – body získané v kole si ponechá a dál v kole nehraje.</p>
+    <p>Kolo končí, když jsou odkryté všechny otázky nebo už nikdo nehraje. Body z kola se připíšou. Další kolo začíná další hráč.</p>
+    <p>Vyhrává, kdo po kole dosáhne cílového počtu bodů (výchozí 20) a je sám v čele. Při shodě se hraje další kolo.</p>
+    <p>Online hra stojí na čestnosti: každý potvrzuje svou odpověď sám. Kdo se odpojí, kolo za něj skončí a může se vrátit pod stejným jménem.</p>
+  </div>
+</section>
+
+<!-- ---------- nastavení ---------- -->
+<section id="settings" class="scr">
+  <header class="top"><button class="icon" data-back aria-label="Zpět">←</button><h2>Nastavení</h2></header>
+  <p class="hint">Výchozí hodnoty pro novou hru.</p>
+  <div class="opts" id="setOpts"></div>
+</section>
+
+<div id="toast" class="toast" hidden></div>
+
+<script type="module" src="./js/app.js"></script>
+</body>
+</html>

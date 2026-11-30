@@ -1,0 +1,131 @@
+// ---------- herní obrazovka: deska, body, panel s akcemi ----------
+// draw(v, ctl): v = pohled na hru (view z game.js), ctl = {
+//   me: 'all' (jedno zařízení) | id hráče, on: [online?] | null, lead: smí spustit další kolo,
+//   act(akce bez p), next(), again() (nová hra po konci, jen místní), quit() }
+import { $, el } from './ui.js';
+
+let peek = null; // index odkryté otázky, jejíž detail je v panelu
+let lastKey = '';
+
+const pos = (i, n) => {
+  const a = -Math.PI / 2 + (i * 2 * Math.PI) / n;
+  return [50 + 37 * Math.cos(a), 48 + 38 * Math.sin(a)];
+};
+const yn = (b) => (b ? 'ano' : 'ne');
+const ansText = (r, q) => (r.typ === 'ano' ? yn(q.a) : q.a);
+const isPic = (img) => img && img.startsWith('img/');
+
+function pic(img, cls) {
+  if (!img) return null;
+  return isPic(img) ? el('span', { class: cls }, el('img', { src: './' + img, alt: '' })) : el('span', { class: cls }, img);
+}
+
+export function draw(v, ctl) {
+  const r = v.r, n = r.q.length;
+  const mine = r.phase !== 'end' && (ctl.me === 'all' || ctl.me === r.turn);
+  const name = (p) => v.players[p].name;
+  // posledně vyhodnocená otázka bliká jen jednou
+  const key = `${v.roundNo}:${r.last ? `${r.last.p}-${r.last.i}-${r.last.ok}` : ''}`;
+  const fresh = key !== lastKey ? r.last?.i : null;
+  lastKey = key;
+  if (peek !== null && (r.st[peek] === null || r.phase === 'answer' || r.phase === 'check')) peek = null;
+
+  $('roundNo').textContent = `Kolo ${v.roundNo}`;
+  $('goal').textContent = `do ${v.target} b.`;
+
+  // ---------- deska ----------
+  const b = $('board');
+  b.className = `board n${n}`;
+  b.replaceChildren(el('div', { class: 'topic' }, r.t, el('small', {}, r.typ === 'ano' ? 'ano / ne' : 'odpověz')));
+  r.q.forEach((q, i) => {
+    const st = r.st[i];
+    const [x, y] = pos(i, n);
+    const pickable = mine && r.phase === 'pick' && st === null;
+    const c = el('span', { class: 'c' + (q.img ? ' pic' : '') });
+    if (q.img) c.append(isPic(q.img) ? el('img', { src: './' + q.img, alt: '' }) : q.img);
+    if (st) c.append(el('span', { class: 'mk' }, st === 'ok' ? '✓' : st === 'bad' ? '✗' : ''));
+    const it = el('button', {
+      class: `it ${st || ''}${r.sel === i ? ' sel' : ''}${pickable ? ' pickable' : ''}${fresh === i ? ' fresh' : ''}`,
+      style: `left:${x}%;top:${y}%`,
+      disabled: !(pickable || st),
+      'aria-label': q.full || q.k,
+    }, c, el('span', { class: 'k' }, q.k), st && 'a' in q ? el('span', { class: 'a' }, ansText(r, q)) : null);
+    it.onclick = () => {
+      if (pickable) ctl.act({ type: 'pick', i });
+      else if (st) { peek = peek === i ? null : i; draw(v, ctl); }
+    };
+    b.append(it);
+  });
+
+  // ---------- body ----------
+  $('scores').replaceChildren(...v.players.map((p, i) => {
+    const o = r.out[i], off = ctl.on && !ctl.on[i];
+    const rp = r.phase === 'end' ? null : o === 'bad' ? '✗' : `+${r.pts[i]}${o === 'pass' ? ' ✋' : ''}`;
+    return el('div', { class: `chip${r.turn === i ? ' turn' : ''}${o ? ' out' : ''}${off ? ' off' : ''}${ctl.me === i ? ' me' : ''}` },
+      el('span', { class: 'nm' }, p.name), el('b', {}, p.score), rp ? el('span', { class: 'rp' }, rp) : null);
+  }));
+
+  // ---------- panel ----------
+  const pn = $('panel');
+  const out = [];
+  const card = (i, showA) => {
+    const q = r.q[i];
+    return el('div', { class: 'card' }, q.img ? pic(q.img, 'pic') : null,
+      el('div', { class: 'tx' }, el('div', { class: 'tt' }, r.t), el('div', { class: 'qq' }, q.full || q.k),
+        showA && 'a' in q ? el('div', { class: 'aa' }, ansText(r, q)) : null,
+        showA && r.typ === 'ano' && r.yes[i] !== null ? el('div', { class: 'tt' }, `Odpověď hráče: ${yn(r.yes[i])}`) : null));
+  };
+  const btns = (...bs) => el('div', { class: 'btns' + (bs.length === 1 ? ' one' : '') }, ...bs);
+  const btn = (txt, cls, fn) => { const x = el('button', { class: 'btn ' + cls }, txt); x.onclick = fn; return x; };
+
+  if (r.phase === 'end') {
+    const gain = r.gain;
+    if (v.winner !== null) out.push(el('div', { class: 'win' }, `Vítězství: ${name(v.winner)}`));
+    else out.push(el('div', { class: 'status' }, 'Konec kola'));
+    const order = v.players.map((p, i) => i).sort((a, c) => v.players[c].score - v.players[a].score);
+    out.push(el('ul', { class: 'sum' }, ...order.map((i) => el('li', {},
+      el('span', { class: 'nm' }, name(i)),
+      el('span', { class: 'gn' + (gain[i] ? '' : ' z') }, r.out[i] === 'bad' ? '✗ 0' : `+${gain[i]}`),
+      el('span', { class: 'sc' }, v.players[i].score)))));
+    if (peek !== null) out.push(card(peek, true));
+    if (v.winner !== null) {
+      out.push(btns(...[ctl.again && btn('Nová hra', 'pri', ctl.again), btn('Menu', '', ctl.quit)].filter(Boolean)));
+    } else if (ctl.lead) out.push(btns(btn('Další kolo', 'pri', () => ctl.next())));
+    else out.push(el('div', { class: 'last' }, 'Další kolo spustí zakladatel hry.'));
+    return pn.replaceChildren(...out);
+  }
+
+  // výsledek posledního tahu
+  const L = r.last;
+  out.push(el('div', { class: 'last' + (L ? (L.pass ? '' : L.ok ? ' ok' : ' bad') : '') },
+    !L ? '' : L.pass ? `${name(L.p)} – konec kola, ponechává ${r.pts[L.p]} b.`
+      : L.ok ? `${name(L.p)} – správně, +1` : `${name(L.p)} – špatně, v tomto kole 0 b.`));
+
+  const who = name(r.turn);
+  const pass = () => btn(r.pts[r.turn] ? `Vzdát kolo (ponechat ${r.pts[r.turn]} b.)` : 'Vzdát kolo', 'ghost', () => ctl.act({ type: 'pass' }));
+  if (r.phase === 'pick') {
+    out.push(el('div', { class: 'status' }, 'Na tahu: ', el('b', {}, who), mine ? ' – výběr otázky' : ''));
+    if (peek !== null) out.push(card(peek, true));
+    if (mine) out.push(btns(pass()));
+  } else if (r.phase === 'answer') {
+    out.push(card(r.sel, false));
+    if (!mine) out.push(el('div', { class: 'status' }, el('b', {}, who), ' odpovídá…'));
+    else if (r.typ === 'ano') {
+      out.push(btns(btn('Ano', 'pri', () => ctl.act({ type: 'yesno', v: true })), btn('Ne', 'pri', () => ctl.act({ type: 'yesno', v: false }))));
+      out.push(btns(btn('Zpět', 'ghost', () => ctl.act({ type: 'back' })), pass()));
+    } else {
+      out.push(el('div', { class: 'status' }, el('b', {}, who), ': nejdřív odpovědět, pak odkrýt žeton.'));
+      out.push(btns(btn('Odkrýt odpověď', 'pri', () => ctl.act({ type: 'reveal' }))));
+      out.push(btns(btn('Zpět', 'ghost', () => ctl.act({ type: 'back' })), pass()));
+    }
+  } else if (r.phase === 'check') {
+    out.push(card(r.sel, true));
+    if (mine) {
+      out.push(el('div', { class: 'status' }, 'Byla odpověď správná?'));
+      out.push(btns(btn('Správně', 'ok', () => ctl.act({ type: 'judge', ok: true })), btn('Špatně', 'bad', () => ctl.act({ type: 'judge', ok: false }))));
+    } else out.push(el('div', { class: 'status' }, el('b', {}, who), ' potvrzuje odpověď…'));
+  }
+  pn.replaceChildren(...out);
+}
+
+export const resetBoard = () => { peek = null; lastKey = ''; };

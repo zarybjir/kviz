@@ -1,0 +1,314 @@
+// Testy logiky v Node (bez prohlížeče a bez npm): node tests/run.js [filtr]
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { rng } from '../js/util.js';
+import { RULES, PROTO } from '../js/data.js';
+import { newGame, act, view, hidden } from '../js/game.js';
+import { Host, Client } from '../js/online.js';
+import topics from '../otazky/cs.js';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const only = process.argv[2];
+let fails = 0, count = 0;
+function test(name, fn) {
+  if (only && !name.includes(only)) return;
+  count++;
+  try { fn(); console.log('ok  ', name); } catch (e) { fails++; console.log('FAIL', name, '\n   ', e.stack); }
+}
+function eq(a, b, msg = '') {
+  const A = JSON.stringify(a), B = JSON.stringify(b);
+  if (A !== B) throw new Error(`${msg} očekáváno ${B}, je ${A}`);
+}
+const ok = (c, msg) => { if (!c) throw new Error(msg || 'podmínka nesplněna'); };
+
+const game = (n = 3, opt = {}) => newGame({ names: Array.from({ length: n }, (_, i) => 'H' + i), target: 20, count: 10, topics, rand: rng(1), ...opt });
+const T = (typ) => topics.filter((t) => t.typ === typ);
+const ans = (g, i) => g.r.q[i].a;
+const free = (g) => g.r.st.indexOf(null);
+
+// ---------- otázky ----------
+test('otázky: formát, aspoň 12 položek, bez duplicit', () => {
+  const ids = new Set();
+  for (const t of topics) {
+    ok(t.id && !ids.has(t.id), 'id ' + t.id); ids.add(t.id);
+    ok(t.t && ['ano', 'text'].includes(t.typ), 'typ ' + t.id);
+    ok(t.q.length >= Math.max(...RULES.counts), `${t.id}: málo položek (${t.q.length})`);
+    const keys = new Set();
+    for (const [k, a, img, full] of t.q) {
+      ok(typeof k === 'string' && k && k.length <= 18, `${t.id}: štítek „${k}“`);
+      ok(!keys.has(k.toLowerCase()), `${t.id}: duplicitní „${k}“`); keys.add(k.toLowerCase());
+      if (t.typ === 'ano') ok(typeof a === 'boolean', `${t.id}/${k}: odpověď ano/ne`);
+      else ok(typeof a === 'string' && a.trim(), `${t.id}/${k}: odpověď`);
+      ok(img == null || typeof img === 'string', `${t.id}/${k}: obrázek`);
+      ok(full == null || (typeof full === 'string' && full !== k), `${t.id}/${k}: celé znění`);
+      if (typeof img === 'string' && img.startsWith('img/')) ok(fs.existsSync(path.join(root, img)), 'chybí ' + img);
+    }
+    if (t.typ === 'ano') {
+      const yes = t.q.filter((x) => x[1]).length;
+      ok(yes >= 3 && t.q.length - yes >= 3, `${t.id}: málo ano nebo ne`);
+    }
+  }
+  ok(T('ano').length && T('text').length, 'oba typy');
+});
+
+// ---------- pravidla ----------
+test('nová hra: téma, počet otázek, první na tahu', () => {
+  for (const count of RULES.counts) {
+    const g = game(3, { count });
+    eq(g.r.q.length, count); eq(hidden(g.r), count); eq(g.r.turn, 0); eq(g.r.phase, 'pick');
+  }
+});
+
+test('cizí tah a neplatné akce se odmítnou', () => {
+  const g = game();
+  eq(act(g, { type: 'pick', p: 1, i: 0 }), 'turn');
+  eq(act(g, { type: 'pick', p: 0, i: 99 }), 'bad');
+  eq(act(g, { type: 'reveal', p: 0 }), 'phase');
+  eq(act(g, { type: 'judge', p: 0, ok: true }), 'phase');
+  eq(act(g, { type: 'next' }, {}), 'phase');
+  eq(act(g, { type: 'nesmysl', p: 0 }), 'bad');
+  eq(act(g, { type: 'pick', p: 0, i: 0 }), null);
+  eq(act(g, { type: 'pick', p: 0, i: 1 }), 'phase');
+  eq(act(g, { type: 'back', p: 0 }), null);
+  eq(g.r.sel, null);
+});
+
+function textGame(n = 3, opt = {}) {
+  return game(n, { topics: T('text'), ...opt });
+}
+
+test('text: správně +1 a hraje další, špatně 0 a ven', () => {
+  const g = textGame();
+  act(g, { type: 'pick', p: 0, i: 0 });
+  eq(act(g, { type: 'yesno', p: 0, v: true }), 'phase');
+  act(g, { type: 'reveal', p: 0 });
+  eq(g.r.phase, 'check');
+  act(g, { type: 'judge', p: 0, ok: true });
+  eq(g.r.pts, [1, 0, 0]); eq(g.r.turn, 1); eq(g.r.st[0], 'ok');
+  act(g, { type: 'pick', p: 1, i: 1 }); act(g, { type: 'reveal', p: 1 }); act(g, { type: 'judge', p: 1, ok: true });
+  act(g, { type: 'pick', p: 2, i: 2 }); act(g, { type: 'reveal', p: 2 }); act(g, { type: 'judge', p: 2, ok: false });
+  eq(g.r.out, [null, null, 'bad']); eq(g.r.turn, 0);
+  act(g, { type: 'pick', p: 0, i: 3 }); act(g, { type: 'reveal', p: 0 }); act(g, { type: 'judge', p: 0, ok: true });
+  eq(g.r.turn, 1, 'vypadlý se přeskakuje');
+  act(g, { type: 'pass', p: 1 });
+  eq(g.r.turn, 0, 'zbyl jen jeden');
+  act(g, { type: 'pick', p: 0, i: 4 }); act(g, { type: 'reveal', p: 0 }); act(g, { type: 'judge', p: 0, ok: false });
+  eq(g.r.phase, 'end');
+  eq(g.r.gain, [0, 1, 0]); eq(g.players.map((p) => p.score), [0, 1, 0]);
+  ok(g.r.st.every((s) => s), 'po kole odkryto vše');
+});
+
+test('ano/ne: vyhodnotí se samo', () => {
+  const g = game(2, { topics: T('ano') });
+  eq(act(g, { type: 'pick', p: 0, i: 0 }), null);
+  eq(act(g, { type: 'reveal', p: 0 }), 'phase');
+  act(g, { type: 'yesno', p: 0, v: ans(g, 0) });
+  eq(g.r.pts, [1, 0]); eq(g.r.yes[0], ans(g, 0));
+  act(g, { type: 'pick', p: 1, i: 1 }); act(g, { type: 'yesno', p: 1, v: !ans(g, 1) });
+  eq(g.r.out, [null, 'bad']); eq(g.r.st[1], 'bad'); eq(g.r.turn, 0);
+});
+
+test('vzdát i během otázky, body z kola zůstanou', () => {
+  const g = textGame(2);
+  act(g, { type: 'pick', p: 0, i: 0 }); act(g, { type: 'reveal', p: 0 }); act(g, { type: 'judge', p: 0, ok: true });
+  act(g, { type: 'pick', p: 1, i: 1 }); act(g, { type: 'pass', p: 1 });
+  eq(g.r.st[1], null, 'otázka zůstane zakrytá');
+  act(g, { type: 'pick', p: 0, i: 2 });
+  eq(act(g, { type: 'pass', p: 0 }), null);
+  eq(g.r.phase, 'end'); eq(g.r.gain, [1, 0]);
+  eq(act(g, { type: 'pass', p: 0 }), 'phase');
+  eq(act(g, { type: 'reveal', p: 0 }), 'phase');
+  eq(act(g, { type: 'check', p: 0 }), 'phase');
+});
+
+test('v check fázi nejde vzdát (odpověď už je vidět)', () => {
+  const g = textGame(2);
+  act(g, { type: 'pick', p: 0, i: 0 }); act(g, { type: 'reveal', p: 0 });
+  eq(act(g, { type: 'pass', p: 0 }), 'phase');
+  eq(act(g, { type: 'back', p: 0 }), 'phase');
+});
+
+test('kolo končí odkrytím všech otázek, body zůstanou všem', () => {
+  const g = textGame(2, { count: 8 });
+  for (let k = 0; k < 8; k++) {
+    const p = g.r.turn;
+    act(g, { type: 'pick', p, i: free(g) }); act(g, { type: 'reveal', p }); act(g, { type: 'judge', p, ok: true });
+  }
+  eq(g.r.phase, 'end'); eq(g.r.gain, [4, 4]);
+});
+
+test('další kolo: jiné téma, začíná další hráč', () => {
+  const g = textGame(3);
+  const first = g.r.id;
+  for (const p of [0, 1, 2]) act(g, { type: 'pass', p });
+  eq(g.r.phase, 'end');
+  eq(act(g, { type: 'next' }, { topics: T('text'), rand: rng(2) }), null);
+  ok(g.r.id !== first, 'jiné téma'); eq(g.r.turn, 1);
+  for (const p of [1, 2, 0]) act(g, { type: 'pass', p });
+  act(g, { type: 'next' }, { topics: T('text'), rand: rng(3) });
+  eq(g.r.turn, 2);
+});
+
+test('témata se neopakují, dokud nedojdou', () => {
+  const g = game(1);
+  const seen = new Set([g.r.id]);
+  for (let k = 1; k < topics.length; k++) {
+    act(g, { type: 'pass', p: 0 }); act(g, { type: 'next' }, { topics, rand: rng(k) });
+    ok(!seen.has(g.r.id), 'opakování ' + g.r.id); seen.add(g.r.id);
+  }
+  act(g, { type: 'pass', p: 0 }); eq(act(g, { type: 'next' }, { topics, rand: rng(99) }), null);
+  ok(g.r.id, 'po vyčerpání začne znovu');
+});
+
+test('vítěz: aspoň target bodů a sám první; při shodě se hraje dál', () => {
+  const g = textGame(2, { count: 8, target: 4 });
+  for (let k = 0; k < 8; k++) {
+    const p = g.r.turn;
+    act(g, { type: 'pick', p, i: free(g) }); act(g, { type: 'reveal', p }); act(g, { type: 'judge', p, ok: true });
+  }
+  eq(g.players.map((p) => p.score), [4, 4]); eq(g.winner, null, 'shoda');
+  act(g, { type: 'next' }, { topics: T('text'), rand: rng(5) });
+  const p = g.r.turn;
+  act(g, { type: 'pick', p, i: 0 }); act(g, { type: 'reveal', p }); act(g, { type: 'judge', p, ok: true });
+  act(g, { type: 'pass', p: 1 - p }); act(g, { type: 'pass', p });
+  eq(g.winner, p);
+  eq(act(g, { type: 'next' }, { topics, rand: rng(6) }), 'phase');
+});
+
+test('view skrývá odpovědi zakrytých otázek', () => {
+  const g = textGame(2);
+  let v = view(g);
+  ok(v.r.q.every((q) => !('a' in q)), 'nic odkrytého'); ok(!('used' in v), 'bez used');
+  act(g, { type: 'pick', p: 0, i: 3 });
+  ok(!('a' in view(g).r.q[3]), 'vybraná, ještě neodkrytá');
+  act(g, { type: 'reveal', p: 0 });
+  v = view(g);
+  eq(v.r.q[3].a, ans(g, 3)); ok(v.r.q.filter((q) => 'a' in q).length === 1, 'jen jedna');
+  act(g, { type: 'judge', p: 0, ok: false });
+  eq(view(g).r.q[3].a, ans(g, 3));
+  ok('a' in g.r.q[0], 'stav zakladatele odpovědi má');
+});
+
+test('náhodné hry doběhnou bez chyby a body sedí', () => {
+  for (let s = 1; s <= 300; s++) {
+    const rand = rng(s);
+    const n = 1 + (s % 6);
+    const g = game(n, { rand, count: RULES.counts[s % 3], target: 10 });
+    let steps = 0;
+    while (g.winner === null && steps < 5000) {
+      steps++;
+      const r = g.r;
+      if (r.phase === 'end') {
+        const before = g.players.reduce((a, p) => a + p.score, 0);
+        eq(act(g, { type: 'next' }, { topics, rand }), null); continue;
+        void before;
+      }
+      const p = r.turn, x = rand();
+      if (r.phase === 'pick') {
+        if (x < 0.1) { eq(act(g, { type: 'pass', p }), null); continue; }
+        const free = r.st.map((s, i) => (s === null ? i : -1)).filter((i) => i >= 0);
+        eq(act(g, { type: 'pick', p, i: free[Math.floor(rand() * free.length)] }), null);
+      } else if (r.phase === 'answer') {
+        if (r.typ === 'ano') eq(act(g, { type: 'yesno', p, v: x < 0.8 ? r.q[r.sel].a : !r.q[r.sel].a }), null);
+        else eq(act(g, { type: 'reveal', p }), null);
+      } else eq(act(g, { type: 'judge', p, ok: x < 0.75 }), null);
+      // invarianty
+      const R = g.r;
+      if (R.phase !== 'end') {
+        ok(!R.out[R.turn], 'na tahu je vypadlý');
+        eq(R.pts.reduce((a, b) => a + b, 0) <= R.st.filter((s) => s === 'ok').length, true, 'body kola');
+      }
+    }
+    ok(g.winner !== null, `hra ${s} neskončila`);
+    ok(g.players[g.winner].score >= 10, 'vítěz má dost bodů');
+  }
+});
+
+// ---------- online přes paměťový přenos ----------
+function pair() {
+  const mk = () => ({ q: [], fn: null, onclose: null, open: true, other: null,
+    send(m) { if (this.open && this.other.open) this.other.recv(JSON.parse(JSON.stringify(m))); },
+    recv(m) { this.fn ? this.fn(m) : this.q.push(m); },
+    listen(fn) { this.fn = fn; this.q.splice(0).forEach(fn); },
+    close() { if (!this.open) return; this.open = false; this.other.open = false; this.onclose?.(); this.other.onclose?.(); } });
+  const a = mk(), b = mk(); a.other = b; b.other = a;
+  return [a, b];
+}
+const host = () => new Host({ name: 'Zakladatel', target: 20, count: 10, topics, used: [], rand: rng(7) });
+function joinAs(h, name) {
+  const [hc, cc] = pair();
+  h.add(hc);
+  const ends = [];
+  const c = new Client(cc, name, { onend: (w) => ends.push(w) });
+  c.ends = ends; c.cc = cc;
+  return c;
+}
+
+test('online: čekárna, jména, start, akce jen za sebe', () => {
+  const h = host();
+  const a = joinAs(h, 'Anna'), b = joinAs(h, 'Bára');
+  eq(a.id, 1); eq(b.id, 2); eq(b.lobby.players, ['Zakladatel', 'Anna', 'Bára']);
+  const dup = joinAs(h, 'anna'); eq(dup.ends, ['name']);
+  h.set({ target: 15, count: 12 }); eq(a.lobby.target, 15); eq(a.lobby.count, 12);
+  h.set({ target: 7 }); eq(h.target, 15, 'neplatný cíl');
+  ok(h.start(), 'start');
+  eq(a.g.r.q.length, 12); ok(a.g.r.q.every((q) => !('a' in q)), 'klient nevidí odpovědi');
+  eq(h.act({ type: 'pick', p: 0, i: 0 }), null);
+  a.act({ type: 'back' }); eq(h.g.r.sel, 0, 'Anna nesmí hrát za zakladatele');
+  h.act({ type: 'pass', p: 0 });
+  eq(a.g.r.turn, 1);
+  a.act({ type: 'pick', i: 2 }); eq(b.g.r.sel, 2);
+  const late = joinAs(h, 'Cyril'); eq(late.ends, ['started']);
+});
+
+test('online: jiná verze se odmítne', () => {
+  const h = host();
+  const [hc, cc] = pair(); h.add(hc);
+  const got = []; cc.listen((m) => got.push(m)); cc.send({ t: 'hello', name: 'X', v: PROTO + 1 });
+  eq(got[0], { t: 'bad', why: 'version' });
+});
+
+test('online: odpojený na tahu vzdá, návrat pod stejným jménem', () => {
+  const h = host();
+  const a = joinAs(h, 'Anna'); joinAs(h, 'Bára');
+  h.start();
+  h.act({ type: 'pick', p: 0, i: 0 }); h.act({ type: 'pass', p: 0 });
+  eq(h.g.r.turn, 1);
+  a.cc.close();
+  eq(h.g.r.out[1], 'pass'); eq(h.g.r.turn, 2); eq(h.players[1].on, false);
+  const a2 = joinAs(h, 'Anna');
+  eq(a2.id, 1); eq(a2.on, [true, true, true]); eq(a2.g.r.turn, 2);
+});
+
+test('online: odchod v čekárně uvolní místo, plná hra', () => {
+  const h = host();
+  const a = joinAs(h, 'Anna');
+  a.leave(); a.cc.close();
+  eq(h.players.length, 1);
+  for (let k = 1; k < RULES.maxPlayers; k++) joinAs(h, 'H' + k);
+  eq(joinAs(h, 'Navíc').ends, ['full']);
+});
+
+test('online: poškozené zprávy zakladatele neshodí', () => {
+  const h = host();
+  const [hc, cc] = pair(); h.add(hc);
+  for (const m of [null, 5, 'x', {}, { t: 'act' }, { t: 'act', a: 3 }, { t: 'hello' }]) cc.send(m);
+  const a = joinAs(h, 'Anna'); h.start();
+  a.cc.send({ t: 'act', a: { type: 'pick', i: 'x' } });
+  a.cc.send({ t: 'act', a: { type: 'next' } });
+  eq(h.g.r.phase, 'pick');
+});
+
+// ---------- soubory aplikace ----------
+test('service worker obsahuje všechny soubory aplikace', () => {
+  const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+  const want = ['index.html', 'manifest.webmanifest', 'css/style.css',
+    ...fs.readdirSync(path.join(root, 'js')).map((f) => 'js/' + f),
+    ...fs.readdirSync(path.join(root, 'otazky')).map((f) => 'otazky/' + f),
+    'lib/peerjs.min.js'];
+  for (const f of want) ok(sw.includes(`'./${f}'`), 'sw.js: chybí ' + f);
+});
+
+console.log(fails ? `\n${fails} z ${count} testů selhalo` : `\nvšech ${count} testů prošlo`);
+process.exit(fails ? 1 : 0);

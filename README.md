@@ -1,0 +1,14 @@
+# Dokola
+
+Kvízová hra pro více hráčů v prohlížeči. Každé kolo má jedno téma uprostřed a kolem něj
+8, 10 nebo 12 otázek, jejichž odpovědi jsou zakryté žetony.
+
+- **Typy otázek:** ano/ne a odpověď na otázku, některé s obrázkem v kulatém žetonu.
+- Správná odpověď = 1 bod do kola. Špatná = konec kola pro hráče a 0 bodů za kolo.
+  Kdo neví, může kolo vzdát a body z kola si ponechat.
+- Hraje se do 20 bodů (lze změnit v nastavení).
+- **Hra na jednom zařízení** (předávání telefonu) nebo **online** – zakladatel pošle ostatním
+  kód nebo odkaz, každý hraje na svém zařízení a svou odpověď potvrzuje sám.
+- Funguje offline a jde nainstalovat na plochu (Android i iPhone).
+
+Spuštění lokálně: `python3 -m http.server 8080` a otevřít `http://127.0.0.1:8080/`.
