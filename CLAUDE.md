@@ -34,6 +34,8 @@ a `index.html` (`<title>`, `apple-mobile-web-app-title`).
 - **Okamžité odkrytí** (`g.instant`): klepnutí na žeton odkryje odpověď; ano/ne se vyhodnotí,
   ostatní (i volba a pořadí) potvrdí hráč Správně/Špatně. Otázku s celým zněním (`full`) první
   klepnutí jen vybere, odkryje druhé klepnutí nebo tlačítko.
+- **Otázky s delším zněním** (`g.long`, výchozí ano): při vypnutí se vynechají položky s `full`
+  (`items(t, long)`, platí i pro `fits`).
 - Odkrytá odpověď se ukazuje přímo v kolečku žetonu (✓/✗ jako odznak), celá v panelu po klepnutí.
 
 ## Jak pracovat (šetři kód i tokeny)

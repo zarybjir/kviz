@@ -1,5 +1,5 @@
 // ---------- ukládání (localStorage) ----------
-// kviz-set {target, count, diff, cats, instant} – výchozí nastavení (cats null = všechny okruhy), kviz-names [jména] – poslední hráči na jednom zařízení,
+// kviz-set {target, count, diff, cats, instant, long} – výchozí nastavení (cats null = všechny okruhy), kviz-names [jména] – poslední hráči na jednom zařízení,
 // kviz-game – rozehraná hra na jednom zařízení, kviz-used [id témat] – odehraná témata,
 // kviz-me – jméno pro online hru, kviz-peer – jen pro testy (vlastní zprostředkovatel PeerJS)
 import { RULES, DIFFS, CATS } from './data.js';
@@ -19,6 +19,7 @@ export function settings() {
     diff: DIFFS[s.diff] ? s.diff : RULES.diff,
     cats: Array.isArray(s.cats) && s.cats.length && s.cats.every((c) => CATS[c]) ? s.cats : null,
     instant: s.instant === true,
+    long: s.long !== false,
   };
 }
 export const saveSettings = (s) => put('kviz-set', s);

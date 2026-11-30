@@ -11,6 +11,7 @@ Kvízová hra pro více hráčů v prohlížeči. Každé kolo má jedno téma u
   věda, sport, jazyk) se volí před hrou. Kolo vždy míchá lehčí a těžší otázky, vyšší obtížnost
   posouvá celé pásmo.
 - Volitelně **okamžité odkrytí**: klepnutí na žeton hned ukáže odpověď.
+- Volitelně **bez otázek s delším zněním** (na žetonu je jen zkratka a celé znění až v panelu).
 - Hraje se do 20 bodů (lze změnit v nastavení).
 - **Hra na jednom zařízení** (předávání telefonu) nebo **online** – zakladatel pošle ostatním
   kód nebo odkaz, každý hraje na svém zařízení a svou odpověď potvrzuje sám.

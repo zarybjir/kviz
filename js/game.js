@@ -18,23 +18,24 @@ import { DIFFS, MIX, IN_BAND } from './data.js';
 //        (odpověď odkrytá, čeká se na potvrzení) → zpět 'pick'; po kole 'end'
 
 // volby hry: target, count, diff (1–3), cats (pole id okruhů, null = všechny),
-// instant (klepnutí na žeton hned odkryje odpověď)
-export function newGame({ names, target, count, diff = 2, cats = null, instant = false, topics, used = [], rand }) {
+// instant (klepnutí na žeton hned odkryje odpověď), long (i otázky s celým zněním jen v panelu)
+export function newGame({ names, target, count, diff = 2, cats = null, instant = false, long = true, topics, used = [], rand }) {
   const g = {
     players: names.map((name) => ({ name, score: 0 })),
-    target, count, diff, cats, instant, used: [...used], roundNo: 0, r: null, winner: null,
+    target, count, diff, cats, instant, long, used: [...used], roundNo: 0, r: null, winner: null,
   };
   newRound(g, topics, rand);
   return g;
 }
 
-// otázky tématu jako [{ x: položka, lv: úroveň }]
-const items = (t) => Object.entries(t.q).flatMap(([lv, arr]) => arr.map((x) => ({ x, lv: +lv })));
+// otázky tématu jako [{ x: položka, lv: úroveň }]; long = false vynechá otázky s celým zněním
+const items = (t, long = true) => Object.entries(t.q)
+  .flatMap(([lv, arr]) => arr.filter((x) => long || !x[3]).map((x) => ({ x, lv: +lv })));
 
 // hraje se téma při daných volbách? (okruh, dost otázek, dost otázek v pásmu obtížnosti)
-export function fits(t, { count, diff = 2, cats = null }) {
+export function fits(t, { count, diff = 2, cats = null, long = true }) {
   if (cats && !cats.includes(t.cat)) return false;
-  const it = items(t), lo = DIFFS[diff].lo;
+  const it = items(t, long), lo = DIFFS[diff].lo;
   return it.length >= count && it.filter((i) => i.lv >= lo && i.lv <= lo + 2).length >= Math.ceil(count * IN_BAND);
 }
 
@@ -49,8 +50,8 @@ function pickLv(list, n, lo, rand) {
   return out.concat(rest.slice(0, n - out.length));
 }
 
-function pickItems(t, n, diff, rand) {
-  const it = items(t), lo = DIFFS[diff].lo;
+function pickItems(t, n, diff, long, rand) {
+  const it = items(t, long), lo = DIFFS[diff].lo;
   if (t.typ !== 'ano') return pickLv(it, n, lo, rand);
   // ano/ne: zhruba půl na půl, aspoň 2 od každého
   const yes = it.filter((i) => i.x[1]), no = it.filter((i) => !i.x[1]);
@@ -61,7 +62,7 @@ function pickItems(t, n, diff, rand) {
 }
 
 export function newRound(g, topics, rand) {
-  const opt = { count: g.count, diff: g.diff ?? 2, cats: g.cats ?? null };
+  const opt = { count: g.count, diff: g.diff ?? 2, cats: g.cats ?? null, long: g.long ?? true };
   let fit = topics.filter((t) => fits(t, opt));
   if (!fit.length) fit = topics.filter((t) => items(t).length >= g.count); // pojistka
   let pool = fit.filter((t) => !g.used.includes(t.id));
@@ -71,7 +72,7 @@ export function newRound(g, topics, rand) {
   const n = g.players.length;
   g.r = {
     id: t.id, cat: t.cat, t: t.t, typ: t.typ, opt: t.opt || null, sort: t.sort || null, unit: t.unit || null,
-    q: shuffle(pickItems(t, g.count, opt.diff, rand), rand).map(({ x: [k, a, img, full], lv }) => ({ k, a, img: img || null, full: full || null, lv })),
+    q: shuffle(pickItems(t, g.count, opt.diff, opt.long, rand), rand).map(({ x: [k, a, img, full], lv }) => ({ k, a, img: img || null, full: full || null, lv })),
     st: Array(g.count).fill(null), by: Array(g.count).fill(null), yes: Array(g.count).fill(null),
     pts: Array(n).fill(0), out: Array(n).fill(null),
     turn: g.roundNo % n, sel: null, phase: 'pick', last: null, gain: null,

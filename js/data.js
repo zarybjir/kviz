@@ -1,6 +1,6 @@
 // ---------- nastavení a konstanty ----------
 export const APP_NAME = 'Dokola';
-export const PROTO = 3; // verze zpráv online hry – při změně zpráv nebo pravidel zvyš
+export const PROTO = 4; // verze zpráv online hry – při změně zpráv nebo pravidel zvyš
 
 export const RULES = {
   target: 20, // výchozí počet bodů k vítězství

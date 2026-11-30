@@ -136,9 +136,21 @@ test('okamžité odkrytí: klepnutí odkryje, otázku s celým zněním až druh
   act(g, { type: 'pick', p: 0, i: 0 }); eq(act(g, { type: 'reveal', p: 0 }), 'phase', 'bez okamžitého odkrytí se volba neodkrývá');
 });
 
+test('bez otázek s delším zněním: žádná položka s full, témata stále pokrytá', () => {
+  for (const diff of [1, 2, 3]) {
+    const n = topics.filter((t) => fits(t, { count: 10, diff, long: false })).length;
+    ok(n >= 15, `obtížnost ${diff}: jen ${n} témat`);
+    for (let s = 1; s <= 60; s++) {
+      const g = game(1, { diff, long: false, rand: rng(s) });
+      ok(g.r.q.every((q) => !q.full), `${g.r.id}: otázka s celým zněním`);
+    }
+  }
+  ok(!fits(topics.find((t) => t.id === 'pravda'), { count: 8, long: false }), 'téma jen s dlouhými otázkami se nehraje');
+});
+
 test('starší uložená hra bez obtížnosti a okruhů pokračuje', () => {
   const g = game(2);
-  delete g.diff; delete g.cats; delete g.instant;
+  delete g.diff; delete g.cats; delete g.instant; delete g.long;
   for (const p of [0, 1]) act(g, { type: 'pass', p });
   eq(act(g, { type: 'next' }, { topics, rand: rng(4) }), null);
   eq(g.r.q.length, 10);

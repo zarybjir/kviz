@@ -47,6 +47,7 @@ function optsInto(box, s, onchange, startBtn) {
     seg('Hraje se do', RULES.targets, s.target, ch('target'), (v) => `${v} b.`),
     seg('Otázek v kole', RULES.counts, s.count, ch('count')),
     seg('Odkrytí žetonu', [false, true], s.instant, ch('instant'), (v) => (v ? 'Hned po klepnutí' : 'Až po odpovědi')),
+    seg('Otázky, jejichž celé znění je až v panelu', [true, false], s.long, ch('long'), (v) => (v ? 'Ano' : 'Ne')),
     info,
   );
   upd();
@@ -108,7 +109,7 @@ function playLocal(g) {
     me: 'all', on: null, lead: true,
     act: (a) => { if (!act(g, { ...a, p: g.r.turn })) { save(); paint(); } },
     next: () => { if (!act(g, { type: 'next' }, { topics, rand })) { save(); paint(); } },
-    again: () => startLocal(g.players.map((p) => p.name), { target: g.target, count: g.count, diff: g.diff ?? 2, cats: g.cats ?? null, instant: !!g.instant }),
+    again: () => startLocal(g.players.map((p) => p.name), { target: g.target, count: g.count, diff: g.diff ?? 2, cats: g.cats ?? null, instant: !!g.instant, long: g.long ?? true }),
     quit: menu,
   };
   const paint = () => draw(view(g), ctl);
@@ -153,7 +154,7 @@ $('hostGo').onclick = async () => {
     sess = { kind: 'host', h, code };
     $('hostCode').textContent = code;
     $('hostForm').hidden = true; $('hostLobby').hidden = false;
-    optsInto($('hostOpts'), { target: h.target, count: h.count, diff: h.diff, cats: h.cats, instant: h.instant }, (v) => h.set(v));
+    optsInto($('hostOpts'), { target: h.target, count: h.count, diff: h.diff, cats: h.cats, instant: h.instant, long: h.long }, (v) => h.set(v));
     hostChanged(h);
   } catch (e) {
     $('hostMsg').textContent = WHY[e.message] || WHY.network;
@@ -217,7 +218,7 @@ function clientChanged(c) {
       $('joinPlayers').replaceChildren(...c.lobby.players.map((n, i) => el('li', {}, n + (i === c.id ? ' (já)' : ''))));
       const L = c.lobby;
       $('joinOpts').textContent = `${DIFFS[L.diff].name} obtížnost, okruhy: ${L.cats ? L.cats.map((x) => CATS[x]).join(', ') : 'všechny'}. `
-        + `Hraje se do ${L.target} b., ${L.count} otázek v kole${L.instant ? ', odkrytí hned po klepnutí' : ''}.`;
+        + `Hraje se do ${L.target} b., ${L.count} otázek v kole${L.instant ? ', odkrytí hned po klepnutí' : ''}${L.long ? '' : ', bez otázek s delším zněním'}.`;
     }
     return;
   }
