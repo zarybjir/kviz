@@ -1,9 +1,9 @@
 // ---------- start, menu, nastavení, průběh hry ----------
-import { APP_NAME, RULES } from './data.js';
+import { APP_NAME, RULES, CATS, DIFFS } from './data.js';
 import { cleanName } from './util.js';
 import { $, el, show, screen, toast, seg } from './ui.js';
 import * as store from './store.js';
-import { newGame, act, view } from './game.js';
+import { newGame, act, view, fits } from './game.js';
 import { draw, resetBoard } from './board.js';
 import { Host, Client } from './online.js';
 import { initPwa } from './pwa.js';
@@ -16,11 +16,40 @@ document.title = APP_NAME;
 $('title').textContent = APP_NAME;
 
 // ---------- volby (cíl, počet otázek) ----------
-function optsInto(box, s, onchange) {
+// volby hry; startBtn se vypne, když volbám neodpovídá žádné téma
+const avail = (s) => topics.filter((t) => fits(t, s)).length;
+function optsInto(box, s, onchange, startBtn) {
+  const info = el('p', { class: 'hint' });
+  const upd = () => {
+    const n = avail(s);
+    info.textContent = n ? `Témat pro tyto volby: ${n}` : 'Těmto volbám neodpovídá žádné téma.';
+    if (startBtn) startBtn.disabled = !n;
+    onchange(s);
+  };
+  const ch = (k) => (v) => { s[k] = v; upd(); };
+  const all = Object.keys(CATS), chips = el('div', { class: 'chips' });
+  const paint = () => [...chips.children].forEach((b, i) => b.classList.toggle('on', !s.cats || s.cats.includes(all[i])));
+  all.forEach((id) => {
+    const b = el('button', { type: 'button' }, CATS[id]);
+    b.onclick = () => {
+      const cur = s.cats || all;
+      const c = cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id];
+      if (!c.length) return toast('Aspoň jeden okruh musí zůstat.');
+      s.cats = c.length === all.length ? null : all.filter((x) => c.includes(x));
+      paint(); upd();
+    };
+    chips.append(b);
+  });
+  paint();
   box.replaceChildren(
-    seg('Hraje se do', RULES.targets, s.target, (v) => { s.target = v; onchange(s); }, (v) => `${v} b.`),
-    seg('Otázek v kole', RULES.counts, s.count, (v) => { s.count = v; onchange(s); }),
+    seg('Obtížnost', Object.keys(DIFFS).map(Number), s.diff, ch('diff'), (d) => DIFFS[d].name),
+    el('div', { class: 'opt' }, el('span', {}, 'Okruhy'), chips),
+    seg('Hraje se do', RULES.targets, s.target, ch('target'), (v) => `${v} b.`),
+    seg('Otázek v kole', RULES.counts, s.count, ch('count')),
+    seg('Odkrytí žetonu', [false, true], s.instant, ch('instant'), (v) => (v ? 'Hned po klepnutí' : 'Až po odpovědi')),
+    info,
   );
+  upd();
 }
 
 // ---------- menu ----------
@@ -42,7 +71,7 @@ let local = null; // { names, s }
 $('goLocal').onclick = () => {
   local = { names: store.names(), s: store.settings() };
   paintNames();
-  optsInto($('localOpts'), local.s, () => {});
+  optsInto($('localOpts'), local.s, () => {}, $('localStart'));
   show('local');
 };
 function paintNames() {
@@ -68,7 +97,7 @@ $('localStart').onclick = () => {
   startLocal(names, local.s);
 };
 function startLocal(names, s) {
-  const g = newGame({ names, target: s.target, count: s.count, topics, used: store.used(), rand });
+  const g = newGame({ names, ...s, topics, used: store.used(), rand });
   playLocal(g);
 }
 $('resume').onclick = () => { const g = store.loadGame(); if (g) playLocal(g); };
@@ -79,7 +108,7 @@ function playLocal(g) {
     me: 'all', on: null, lead: true,
     act: (a) => { if (!act(g, { ...a, p: g.r.turn })) { save(); paint(); } },
     next: () => { if (!act(g, { type: 'next' }, { topics, rand })) { save(); paint(); } },
-    again: () => startLocal(g.players.map((p) => p.name), { target: g.target, count: g.count }),
+    again: () => startLocal(g.players.map((p) => p.name), { target: g.target, count: g.count, diff: g.diff ?? 2, cats: g.cats ?? null, instant: !!g.instant }),
     quit: menu,
   };
   const paint = () => draw(view(g), ctl);
@@ -112,7 +141,7 @@ $('hostGo').onclick = async () => {
   store.saveMyName(name);
   $('hostGo').disabled = true; $('hostMsg').textContent = '';
   const s = store.settings();
-  const h = new Host({ name, target: s.target, count: s.count, topics, used: store.used(), rand, onchange: () => hostChanged(h) });
+  const h = new Host({ name, ...s, topics, used: store.used(), rand, onchange: () => hostChanged(h) });
   try {
     await loadNet();
     let code;
@@ -124,7 +153,7 @@ $('hostGo').onclick = async () => {
     sess = { kind: 'host', h, code };
     $('hostCode').textContent = code;
     $('hostForm').hidden = true; $('hostLobby').hidden = false;
-    optsInto($('hostOpts'), { target: h.target, count: h.count }, (v) => h.set(v));
+    optsInto($('hostOpts'), { target: h.target, count: h.count, diff: h.diff, cats: h.cats, instant: h.instant }, (v) => h.set(v));
     hostChanged(h);
   } catch (e) {
     $('hostMsg').textContent = WHY[e.message] || WHY.network;
@@ -143,7 +172,7 @@ function hostChanged(h) {
   if (sess?.h !== h) return;
   if (!h.g) {
     $('hostPlayers').replaceChildren(...h.players.map((p, i) => el('li', {}, p.name + (i === 0 ? ' (zakladatel)' : ''))));
-    $('hostStart').disabled = h.players.length < 2;
+    $('hostStart').disabled = h.players.length < 2 || !avail(h);
     return;
   }
   store.saveUsed(h.g.used);
@@ -186,7 +215,9 @@ function clientChanged(c) {
     $('joinForm').hidden = true; $('joinLobby').hidden = false;
     if (c.lobby) {
       $('joinPlayers').replaceChildren(...c.lobby.players.map((n, i) => el('li', {}, n + (i === c.id ? ' (já)' : ''))));
-      $('joinOpts').textContent = `Hraje se do ${c.lobby.target} b., ${c.lobby.count} otázek v kole.`;
+      const L = c.lobby;
+      $('joinOpts').textContent = `${DIFFS[L.diff].name} obtížnost, okruhy: ${L.cats ? L.cats.map((x) => CATS[x]).join(', ') : 'všechny'}. `
+        + `Hraje se do ${L.target} b., ${L.count} otázek v kole${L.instant ? ', odkrytí hned po klepnutí' : ''}.`;
     }
     return;
   }

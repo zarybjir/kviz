@@ -26,6 +26,15 @@ a `index.html` (`<title>`, `apple-mobile-web-app-title`).
 - Vítěz: po kole má aspoň cílový počet bodů (výchozí 20, volitelné v nastavení) a je sám první.
   Při shodě na prvním místě se hraje dál.
 - Témata se neopakují, dokud se neodehrají všechna (`kviz-used`, platí napříč hrami).
+- **Okruhy** (`CATS` v `data.js`, pole `cat` u tématu) – hrají se jen zvolené.
+- **Obtížnost** (`DIFFS`): otázky mají úroveň 1–5, obtížnost bere pásmo `lo..lo+2` a kolo skládá
+  v poměru `MIX` (lehčí/střední/těžší část pásma), chybějící doplní z nejbližších úrovní. Téma se
+  hraje, jen když má v pásmu aspoň `IN_BAND` podíl otázek kola (`fits`). U ano/ne je v kole
+  zhruba půl „ano“ a půl „ne“, aspoň 2 od každého.
+- **Okamžité odkrytí** (`g.instant`): klepnutí na žeton odkryje odpověď; ano/ne se vyhodnotí,
+  ostatní (i volba a pořadí) potvrdí hráč Správně/Špatně. Otázku s celým zněním (`full`) první
+  klepnutí jen vybere, odkryje druhé klepnutí nebo tlačítko.
+- Odkrytá odpověď se ukazuje přímo v kolečku žetonu (✓/✗ jako odznak), celá v panelu po klepnutí.
 
 ## Jak pracovat (šetři kód i tokeny)
 
@@ -53,7 +62,7 @@ Kód jsou **ES moduly**; stejné soubory načítá prohlížeč i testy v Node. 
   game, rules, settings).
 - `css/style.css` – barvy jako CSS proměnné, tmavý i světlý režim. Deska používá jednotky `cqw`;
   velikost žetonů a písma podle počtu otázek je ve třídách `.board.n8` / `.n12`.
-- `js/data.js` – `APP_NAME`, `PROTO`, `RULES`.
+- `js/data.js` – `APP_NAME`, `PROTO`, `RULES`, `CATS`, `DIFFS`, `MIX`, `IN_BAND`.
 - `js/game.js` – pravidla bez DOM: `newGame`, `newRound`, `act(g, akce, ctx)` (vrací `null`
   nebo důvod odmítnutí), `view(g)` (bez odpovědí zakrytých otázek). Stav je čistý objekt.
   Akce: `pick {i}` (i v `answer` – výběr jde přepnout), `choose {v}` (volba i pořadí), `reveal`, `judge {ok}`, `pass`, `next`; vždy s `p`
@@ -64,7 +73,8 @@ Kód jsou **ES moduly**; stejné soubory načítá prohlížeč i testy v Node. 
 - `js/online.js` – `Host` (drží stav, ověřuje, rozesílá `view`) a `Client`; bez DOM, přenos dostávají.
 - `js/net.js` – spojení přes PeerJS (`host(kód, onconn)`, `join(kód)`), převzato z Braindamage.
 - `js/store.js` – localStorage. `js/pwa.js` – instalace a nová verze (z Braindamage).
-- `otazky/cs.js` – témata a otázky, formát popsaný v hlavičce souboru.
+- `otazky/cs.js` – témata a otázky po úrovních 1–5, formát popsaný v hlavičce souboru. Pokrytí
+  (každá obtížnost × okruh má témata) hlídá `tests/run.js`; nové téma má mít otázky ve více úrovních.
 - `sw.js`, `manifest.webmanifest`, `icons/` – PWA. Ikony: zdroj `icons/icon.svg`,
   PNG vyrobí `node tools/icons.js`.
 - `tests/run.js` – testy logiky v Node; `tests/browser.js` – Playwright; `tests/fakenet.js` –

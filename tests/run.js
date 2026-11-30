@@ -3,8 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { rng } from '../js/util.js';
-import { RULES, PROTO } from '../js/data.js';
-import { newGame, act, view, hidden } from '../js/game.js';
+import { RULES, PROTO, CATS, DIFFS } from '../js/data.js';
+import { newGame, act, view, hidden, fits } from '../js/game.js';
 import { Host, Client } from '../js/online.js';
 import topics from '../otazky/cs.js';
 
@@ -26,6 +26,7 @@ const game = (n = 3, opt = {}) => newGame({ names: Array.from({ length: n }, (_,
 const T = (typ) => topics.filter((t) => t.typ === typ);
 const ans = (g, i) => g.r.q[i].a;
 const free = (g) => g.r.st.indexOf(null);
+const all = (t) => Object.values(t.q).flat(); // položky tématu bez úrovní
 
 // ---------- otázky ----------
 test('otázky: formát, aspoň 12 položek, bez duplicit', () => {
@@ -36,11 +37,13 @@ test('otázky: formát, aspoň 12 položek, bez duplicit', () => {
     if (t.typ === 'volba') ok(Array.isArray(t.opt) && t.opt.length >= 2 && t.opt.length <= 3, `${t.id}: 2–3 možnosti`);
     if (t.typ === 'poradi') {
       ok(['asc', 'desc'].includes(t.sort) && typeof t.unit === 'string', `${t.id}: sort a unit`);
-      ok(new Set(t.q.map((x) => x[1])).size === t.q.length, `${t.id}: hodnoty se nesmí opakovat`);
+      ok(new Set(all(t).map((x) => x[1])).size === all(t).length, `${t.id}: hodnoty se nesmí opakovat`);
     }
-    ok(t.q.length >= Math.max(...RULES.counts), `${t.id}: málo položek (${t.q.length})`);
+    ok(CATS[t.cat], `${t.id}: okruh ${t.cat}`);
+    ok(Object.keys(t.q).every((l) => /^[1-5]$/.test(l)), `${t.id}: úrovně 1–5`);
+    ok(all(t).length >= Math.max(...RULES.counts), `${t.id}: málo položek (${all(t).length})`);
     const keys = new Set();
-    for (const [k, a, img, full] of t.q) {
+    for (const [k, a, img, full] of all(t)) {
       ok(typeof k === 'string' && k && k.length <= 18, `${t.id}: štítek „${k}“`);
       ok(!keys.has(k.toLowerCase()), `${t.id}: duplicitní „${k}“`); keys.add(k.toLowerCase());
       if (t.typ === 'ano') ok(typeof a === 'boolean', `${t.id}/${k}: odpověď ano/ne`);
@@ -51,16 +54,96 @@ test('otázky: formát, aspoň 12 položek, bez duplicit', () => {
       ok(full == null || (typeof full === 'string' && full !== k), `${t.id}/${k}: celé znění`);
       if (typeof img === 'string' && img.startsWith('img/')) ok(fs.existsSync(path.join(root, img)), 'chybí ' + img);
     }
-    if (t.typ === 'volba') for (const o of t.opt) ok(t.q.filter((x) => x[1] === o).length >= 3, `${t.id}: málo „${o}“`);
+    if (t.typ === 'volba') for (const o of t.opt) ok(all(t).filter((x) => x[1] === o).length >= 3, `${t.id}: málo „${o}“`);
     if (t.typ === 'ano') {
-      const yes = t.q.filter((x) => x[1]).length;
-      ok(yes >= 3 && t.q.length - yes >= 3, `${t.id}: málo ano nebo ne`);
+      const yes = all(t).filter((x) => x[1]).length;
+      ok(yes >= 4 && all(t).length - yes >= 4, `${t.id}: málo ano nebo ne`);
     }
   }
   for (const typ of ['ano', 'text', 'volba', 'poradi']) ok(T(typ).length, 'typ ' + typ);
 });
 
 // ---------- pravidla ----------
+test('pokrytí: každá obtížnost má témata z každého okruhu', () => {
+  for (const diff of Object.keys(DIFFS).map(Number)) {
+    for (const count of RULES.counts) {
+      const n = topics.filter((t) => fits(t, { count, diff })).length;
+      ok(n >= 15, `obtížnost ${diff}, ${count} otázek: jen ${n} témat`);
+    }
+    for (const c of Object.keys(CATS)) {
+      const n = topics.filter((t) => fits(t, { count: 10, diff, cats: [c] })).length;
+      ok(n >= 2, `obtížnost ${diff}, okruh ${c}: jen ${n} témat`);
+    }
+  }
+});
+
+test('obtížnost: s vyšší roste úroveň všech otázek, v kole se míchají', () => {
+  const avg = {}, mins = {}, maxs = {};
+  for (const diff of [1, 2, 3]) {
+    let sum = 0, cnt = 0, mixed = 0, rounds = 0;
+    mins[diff] = []; maxs[diff] = [];
+    for (let s = 1; s <= 200; s++) {
+      const g = game(1, { diff, rand: rng(s), count: 10 });
+      const lv = g.r.q.map((q) => q.lv);
+      sum += lv.reduce((a, b) => a + b, 0); cnt += lv.length; rounds++;
+      if (new Set(lv).size >= 2) mixed++;
+      mins[diff].push(Math.min(...lv)); maxs[diff].push(Math.max(...lv));
+    }
+    avg[diff] = sum / cnt;
+    ok(mixed / rounds > 0.95, `obtížnost ${diff}: kola nemíchají úrovně`);
+  }
+  ok(avg[1] + 0.6 < avg[2] && avg[2] + 0.6 < avg[3], `průměrné úrovně ${JSON.stringify(avg)}`);
+  const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+  ok(mean(mins[1]) < mean(mins[2]) && mean(mins[2]) < mean(mins[3]), 'roste i nejlehčí otázka kola');
+  ok(mean(maxs[1]) < mean(maxs[2]) && mean(maxs[2]) < mean(maxs[3]), 'roste i nejtěžší otázka kola');
+});
+
+test('okruhy: hrají se jen zvolené', () => {
+  for (let s = 1; s <= 30; s++) {
+    const g = game(1, { cats: ['spo', 'jaz'], rand: rng(s) });
+    ok(['spo', 'jaz'].includes(g.r.cat), 'okruh ' + g.r.cat);
+  }
+});
+
+test('ano/ne: v kole jsou aspoň 2 „ano“ i 2 „ne“', () => {
+  for (let s = 1; s <= 200; s++) for (const count of RULES.counts) {
+    const g = game(1, { topics: T('ano'), rand: rng(s), count, diff: 1 + (s % 3) });
+    const y = g.r.q.filter((q) => q.a).length;
+    ok(y >= 2 && count - y >= 2, `${g.r.id}: ${y} ano z ${count}`);
+  }
+});
+
+test('okamžité odkrytí: klepnutí odkryje, otázku s celým zněním až druhé', () => {
+  let g = game(2, { topics: T('ano'), instant: true });
+  const i = g.r.q.findIndex((q) => !q.full && q.a);
+  act(g, { type: 'pick', p: 0, i });
+  eq(g.r.st[i], 'ok'); eq(g.r.turn, 1);
+  g = game(2, { topics: T('poradi'), instant: true });
+  act(g, { type: 'pick', p: 0, i: 0 });
+  eq(g.r.phase, 'check'); ok('a' in view(g).r.q[0] && 'v' in view(g).r.q[0], 'pořadí je vidět');
+  act(g, { type: 'judge', p: 0, ok: true }); eq(g.r.pts, [1, 0]);
+  g = game(2, { topics: topics.filter((t) => t.id === 'roky'), instant: true });
+  const f = g.r.q.findIndex((q) => q.full), nf = g.r.q.findIndex((q) => !q.full);
+  act(g, { type: 'pick', p: 0, i: f });
+  eq(g.r.phase, 'answer', 'celé znění: jen výběr'); ok(!('a' in view(g).r.q[f]), 'odpověď ještě skrytá');
+  act(g, { type: 'pick', p: 0, i: f });
+  eq(g.r.phase, 'check', 'druhé klepnutí odkryje');
+  if (nf >= 0) {
+    g = game(2, { topics: topics.filter((t) => t.id === 'roky'), instant: true });
+    act(g, { type: 'pick', p: 0, i: f }); eq(act(g, { type: 'reveal', p: 0 }), null); eq(g.r.phase, 'check', 'tlačítko Odkrýt');
+  }
+  g = game(2, { topics: T('volba') });
+  act(g, { type: 'pick', p: 0, i: 0 }); eq(act(g, { type: 'reveal', p: 0 }), 'phase', 'bez okamžitého odkrytí se volba neodkrývá');
+});
+
+test('starší uložená hra bez obtížnosti a okruhů pokračuje', () => {
+  const g = game(2);
+  delete g.diff; delete g.cats; delete g.instant;
+  for (const p of [0, 1]) act(g, { type: 'pass', p });
+  eq(act(g, { type: 'next' }, { topics, rand: rng(4) }), null);
+  eq(g.r.q.length, 10);
+});
+
 test('nová hra: téma, počet otázek, první na tahu', () => {
   for (const count of RULES.counts) {
     const g = game(3, { count });
@@ -137,7 +220,7 @@ test('volba: vyhodnotí se sama, jen platná možnost', () => {
 
 test('pořadí: místo mezi vylosovanými položkami podle sort', () => {
   for (const t of T('poradi')) for (const count of RULES.counts) {
-    if (t.q.length < count) continue;
+    if (all(t).length < count) continue;
     const g = game(2, { topics: [t], count });
     const ranks = g.r.q.map((q) => q.a).sort((a, b) => a - b);
     eq(ranks, Array.from({ length: count }, (_, i) => i + 1), t.id);
@@ -197,7 +280,8 @@ test('další kolo: jiné téma, začíná další hráč', () => {
 test('témata se neopakují, dokud nedojdou', () => {
   const g = game(1);
   const seen = new Set([g.r.id]);
-  for (let k = 1; k < topics.length; k++) {
+  const nFit = topics.filter((t) => fits(t, { count: 10, diff: 2 })).length;
+  for (let k = 1; k < nFit; k++) {
     act(g, { type: 'pass', p: 0 }); act(g, { type: 'next' }, { topics, rand: rng(k) });
     ok(!seen.has(g.r.id), 'opakování ' + g.r.id); seen.add(g.r.id);
   }

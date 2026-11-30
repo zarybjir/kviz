@@ -3,6 +3,7 @@
 //   me: 'all' (jedno zařízení) | id hráče, on: [online?] | null, lead: smí spustit další kolo,
 //   act(akce bez p), next(), again() (nová hra po konci, jen místní), quit() }
 import { $, el } from './ui.js';
+import { CATS, DIFFS } from './data.js';
 
 let peek = null; // index odkryté otázky, jejíž detail je v panelu
 let lastKey = '';
@@ -18,6 +19,12 @@ const ansFull = (r, q) => (r.typ === 'poradi' ? `${q.a}. místo · ${num(q.v)}${
 const guess = (r, x) => (r.typ === 'ano' ? yn(x) : r.typ === 'poradi' ? `${x}.` : x);
 const HINT = { ano: 'odkrývá se jen „ano“', text: 'odpověď', poradi: 'pořadí' };
 const isPic = (img) => img && img.startsWith('img/');
+// velikost písma odpovědi v kolečku podle délky
+const fit = (s) => {
+  const w = Math.max(...String(s).split(/\s+/).map((x) => x.length)); // nejdelší slovo
+  const n = String(s).length;
+  return n <= 2 ? 'l1' : n <= 5 ? 'l2' : w <= 7 && n <= 16 ? 'l3' : w <= 10 ? 'l4' : 'l5';
+};
 
 function pic(img, cls) {
   if (!img) return null;
@@ -34,7 +41,7 @@ export function draw(v, ctl) {
   lastKey = key;
   if (peek !== null && (r.st[peek] === null || r.phase === 'answer' || r.phase === 'check')) peek = null;
 
-  $('roundNo').textContent = `Kolo ${v.roundNo}`;
+  $('roundNo').textContent = `Kolo ${v.roundNo} · ${DIFFS[v.diff ?? 2].name}${CATS[r.cat] ? ' · ' + CATS[r.cat] : ''}`;
   $('goal').textContent = `do ${v.target} b.`;
 
   // ---------- deska ----------
@@ -44,16 +51,17 @@ export function draw(v, ctl) {
   r.q.forEach((q, i) => {
     const st = r.st[i];
     const [x, y] = pos(i, n);
-    const pickable = mine && (r.phase === 'pick' || r.phase === 'answer') && st === null && r.sel !== i;
-    const c = el('span', { class: 'c' + (q.img ? ' pic' : '') });
-    if (q.img) c.append(isPic(q.img) ? el('img', { src: './' + q.img, alt: '' }) : q.img);
-    if (st) c.append(el('span', { class: 'mk' }, st === 'ok' ? '✓' : st === 'bad' ? '✗' : ''));
+    const pickable = mine && (r.phase === 'pick' || r.phase === 'answer') && st === null && (r.sel !== i || v.instant);
+    const shown = 'a' in q; // odkrytá, nebo právě odkrytá k potvrzení
+    const c = el('span', { class: 'c' + (q.img ? ' pic' : '') + (shown ? ' shown' : '') });
+    if (q.img) c.append(isPic(q.img) ? el('img', { src: './' + q.img, alt: '' }) : el('span', { class: 'em' }, q.img));
+    if (shown) { const t = ansText(r, q); c.append(el('span', { class: 'ans ' + fit(t) }, t)); }
     const it = el('button', {
       class: `it ${st || ''}${r.sel === i ? ' sel' : ''}${pickable ? ' pickable' : ''}${fresh === i ? ' fresh' : ''}`,
       style: `left:${x}%;top:${y}%`,
       disabled: !(pickable || st || r.sel === i),
       'aria-label': q.full || q.k,
-    }, c, el('span', { class: 'k' }, q.k), st && 'a' in q ? el('span', { class: 'a' }, ansText(r, q)) : null);
+    }, c, st === 'ok' || st === 'bad' ? el('span', { class: 'mk' }, st === 'ok' ? '✓' : '✗') : null, el('span', { class: 'k' }, q.k));
     it.onclick = () => {
       if (pickable) ctl.act({ type: 'pick', i });
       else if (st) { peek = peek === i ? null : i; draw(v, ctl); }
@@ -114,7 +122,11 @@ export function draw(v, ctl) {
   } else if (r.phase === 'answer') {
     out.push(card(r.sel, false));
     if (!mine) out.push(el('div', { class: 'status' }, el('b', {}, who), ' odpovídá…'));
-    else if (r.typ === 'ano') {
+    else if (v.instant) {
+      out.push(el('div', { class: 'tt' }, r.typ === 'ano' ? 'Platí to? Pod žetonem „ne“ = konec kola s 0 body.' : 'Nejdřív odpovědět, pak odkrýt žeton.'));
+      out.push(btns(btn('Odkrýt žeton', 'pri', () => ctl.act({ type: 'reveal' }))));
+      out.push(btns(pass()));
+    } else if (r.typ === 'ano') {
       out.push(el('div', { class: 'tt' }, 'Platí to? Pod žetonem „ne“ = konec kola s 0 body.'));
       out.push(btns(btn('Odkrýt žeton', 'pri', () => ctl.act({ type: 'reveal' }))));
       out.push(btns(pass()));

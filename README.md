@@ -7,6 +7,10 @@ Kvízová hra pro více hráčů v prohlížeči. Každé kolo má jedno téma u
   a odpověď na otázku; některé s obrázkem v kulatém žetonu.
 - Správná odpověď = 1 bod do kola. Špatná = konec kola pro hráče a 0 bodů za kolo.
   Kdo neví, může kolo vzdát a body z kola si ponechat.
+- **Obtížnost** (lehká, střední, těžká) a **tematické okruhy** (zeměpis, příroda, historie, kultura,
+  věda, sport, jazyk) se volí před hrou. Kolo vždy míchá lehčí a těžší otázky, vyšší obtížnost
+  posouvá celé pásmo.
+- Volitelně **okamžité odkrytí**: klepnutí na žeton hned ukáže odpověď.
 - Hraje se do 20 bodů (lze změnit v nastavení).
 - **Hra na jednom zařízení** (předávání telefonu) nebo **online** – zakladatel pošle ostatním
   kód nebo odkaz, každý hraje na svém zařízení a svou odpověď potvrzuje sám.

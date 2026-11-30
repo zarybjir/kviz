@@ -2,18 +2,18 @@
 // Spojení conn: { send(zpráva), listen(fn), close(), onclose }. Stav drží jen zakladatel,
 // klienti posílají akce a dostávají pohled view(g) – odpovědi zakrytých otázek k nim nedorazí.
 // Zprávy klient → zakladatel: hello {name, v}, act {a}, bye
-// zakladatel → klient: welcome {id}, bad {why: 'version'|'full'|'name'|'started'}, lobby {players, target, count},
+// zakladatel → klient: welcome {id}, bad {why: 'version'|'full'|'name'|'started'}, lobby {players, target, count, diff, cats, instant},
 //   state {g, on}, bye
 // Kdo se odpojí uprostřed hry, zůstává mu místo; je-li na tahu, kolo za něj vzdá (body si nechá).
 // Vrátí se připojením pod stejným jménem.
-import { PROTO, RULES } from './data.js';
+import { PROTO, RULES, DIFFS, CATS } from './data.js';
 import { newGame, act, view } from './game.js';
 import { cleanName } from './util.js';
 
 export class Host {
   // onchange() se volá po každé změně (pro překreslení u zakladatele)
-  constructor({ name, target, count, topics, used, rand, onchange }) {
-    Object.assign(this, { target, count, topics, used, rand, onchange });
+  constructor({ name, target, count, diff = 2, cats = null, instant = false, topics, used, rand, onchange }) {
+    Object.assign(this, { target, count, diff, cats, instant, topics, used, rand, onchange });
     this.players = [{ name, conn: null, on: true }]; // zakladatel má id 0
     this.g = null;
   }
@@ -56,15 +56,19 @@ export class Host {
     this.auto();
     this.sync();
   }
-  set({ target, count }) {
+  set({ target, count, diff, cats, instant }) {
     if (this.g) return;
     if (RULES.targets.includes(target)) this.target = target;
     if (RULES.counts.includes(count)) this.count = count;
+    if (DIFFS[diff]) this.diff = diff;
+    if (cats === null || (Array.isArray(cats) && cats.length && cats.every((c) => CATS[c]))) this.cats = cats;
+    if (typeof instant === 'boolean') this.instant = instant;
     this.sync();
   }
   start() {
     if (this.g || this.players.length < 2) return false;
-    this.g = newGame({ names: this.players.map((p) => p.name), target: this.target, count: this.count, topics: this.topics, used: this.used, rand: this.rand });
+    this.g = newGame({ names: this.players.map((p) => p.name), target: this.target, count: this.count, diff: this.diff,
+      cats: this.cats, instant: this.instant, topics: this.topics, used: this.used, rand: this.rand });
     this.sync();
     return true;
   }
@@ -82,7 +86,8 @@ export class Host {
     while (g && g.r.phase !== 'end' && !this.players[g.r.turn].on) act(g, { type: 'pass', p: g.r.turn });
   }
   lobby() {
-    return { t: 'lobby', players: this.players.map((p) => p.name), target: this.target, count: this.count };
+    return { t: 'lobby', players: this.players.map((p) => p.name), target: this.target, count: this.count,
+      diff: this.diff, cats: this.cats, instant: this.instant };
   }
   sync() {
     const m = this.g ? { t: 'state', g: view(this.g), on: this.players.map((p) => p.on) } : this.lobby();
