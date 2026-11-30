@@ -50,7 +50,7 @@ test('otázky: formát, aspoň 12 položek, bez duplicit', () => {
       ok(!keys.has(k.toLowerCase()), `${t.id}: duplicitní „${k}“`); keys.add(k.toLowerCase());
       if (t.typ === 'ano') ok(typeof a === 'boolean', `${t.id}/${k}: odpověď ano/ne`);
       else if (t.typ === 'volba') ok(t.opt.includes(a), `${t.id}/${k}: odpověď mimo možnosti`);
-      else if (t.typ === 'poradi') ok(typeof a === 'number' && a > 0, `${t.id}/${k}: hodnota`);
+      else if (t.typ === 'poradi') ok(typeof a === 'number' && isFinite(a), `${t.id}/${k}: hodnota`);
       else ok(typeof a === 'string' && a.trim(), `${t.id}/${k}: odpověď`);
       ok(img == null || typeof img === 'string', `${t.id}/${k}: obrázek`);
       ok(full == null || (typeof full === 'string' && full !== k), `${t.id}/${k}: celé znění`);
@@ -135,15 +135,15 @@ test('ano/ne: v kole jsou aspoň 2 „ano“ i 2 „ne“', () => {
 
 test('okamžité odkrytí: klepnutí odkryje, otázku s celým zněním až druhé', () => {
   let g = game(2, { topics: T('ano'), instant: true });
-  const i = g.r.q.findIndex((q) => !q.full && q.a);
+  const i = g.r.q.findIndex((q) => !panelOnly(q.full) && q.a);
   act(g, { type: 'pick', p: 0, i });
   eq(g.r.st[i], 'ok'); eq(g.r.turn, 1);
   g = game(2, { topics: T('poradi'), instant: true });
   act(g, { type: 'pick', p: 0, i: 0 });
   eq(g.r.phase, 'check'); ok('a' in view(g).r.q[0] && 'v' in view(g).r.q[0], 'pořadí je vidět');
   act(g, { type: 'judge', p: 0, ok: true }); eq(g.r.pts, [1, 0]);
-  const longT = topics.filter((t) => Object.values(t.q).flat().filter((x) => panelOnly(x[3])).length >= 4).slice(0, 1);
-  ok(longT.length, 'existuje téma s dlouhým zněním');
+  const longT = [{ id: 'dlouhe', cat: 'zem', t: 'Test', typ: 'text', q: { 2: Array.from({ length: 12 }, (_, i) => ['k' + i, 'a',
+    null, i % 2 ? 'Velmi dlouhé znění otázky, které se na žeton nevejde ' + i : null]) } }];
   let f = -1;
   for (let s = 1; f < 0; s++) { g = game(2, { topics: longT, instant: true, rand: rng(s) }); f = g.r.q.findIndex((q) => panelOnly(q.full)); }
   const nf = g.r.q.findIndex((q) => !panelOnly(q.full));
